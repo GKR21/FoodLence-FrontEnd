@@ -48,6 +48,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             _onTabTapped(0);
           } else if (route == "processing") {
             Navigator.of(context).pushNamed(AppRoutes.processing);
+          } else if (route == "manual-input") {
+            Navigator.of(context).pushNamed(AppRoutes.manualInput);
           }
         },
       ),

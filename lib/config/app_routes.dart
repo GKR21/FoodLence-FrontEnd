@@ -11,6 +11,7 @@ import 'package:foodlence/views/profiles/profile_screen.dart';
 import 'package:foodlence/views/results/scan_result_screen.dart';
 import 'package:foodlence/views/search/ingredient_search_screen.dart';
 import 'package:foodlence/views/scanner/image_preview_screen.dart';
+import 'package:foodlence/views/scanner/manual_input_screen.dart';
 import 'package:foodlence/views/scanner/scanner_screen.dart';
 import 'package:foodlence/views/scanner/scanning_screen.dart';
 import 'package:foodlence/views/search/ingredient_detail_screen.dart';
@@ -34,6 +35,7 @@ class AppRoutes {
   static const String allergens = '/allergens';
   static const String search = '/search';
   static const String scanner = '/scanner';
+  static const String manualInput = '/manual-input';
   static const String scanning = '/scanning';
   static const String processing = '/processing';
   static const String ocrReview = '/ocr-review';
@@ -80,6 +82,15 @@ class AppRoutes {
         return MaterialPageRoute(
           settings: routeSettings,
           builder: (_) => const ScannerScreen(),
+        );
+      case manualInput:
+        return MaterialPageRoute(
+          settings: routeSettings,
+          builder: (context) => ManualInputScreen(
+            onBack: () => Navigator.of(context).maybePop(),
+            onAnalyse: (_) =>
+                Navigator.of(context).pushReplacementNamed(processing),
+          ),
         );
       case processing:
       case scanning:

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../config/app_routes.dart';
-import '../../models/scan_model.dart';
 
 class ScannerScreen extends StatefulWidget {
   final Function(String, {Map<String, dynamic>? data})? go;
@@ -52,42 +51,8 @@ class _ScannerScreenState extends State<ScannerScreen>
     } else if (target == "processing") {
       Navigator.of(context).pushNamed(AppRoutes.processing);
     } else if (target == "manual-input") {
-      _showManualInputDialog();
+      Navigator.of(context).pushNamed(AppRoutes.manualInput);
     }
-  }
-
-  void _showManualInputDialog() {
-    final textController = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Manual Ingredient Input'),
-        content: TextField(
-          controller: textController,
-          maxLines: 4,
-          decoration: const InputDecoration(
-            hintText: 'Enter ingredients separated by commas...',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF16A085),
-            ),
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              _navigate('processing');
-            },
-            child: const Text('Analyze'),
-          ),
-        ],
-      ),
-    );
   }
 
   void _showInfoDialog() {
