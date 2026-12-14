@@ -3,6 +3,7 @@ import 'package:foodlence/config/app_colors.dart';
 import 'package:foodlence/providers/auth_provider.dart';
 import 'package:foodlence/providers/history_provider.dart';
 import 'package:foodlence/providers/profile_provider.dart';
+import 'package:foodlence/widgets/app_toast.dart';
 import 'package:provider/provider.dart';
 
 const _teal = AppColors.teal;
@@ -51,10 +52,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (email.isEmpty || !email.contains('@')) {
       setState(() => _localError = 'Please enter a valid email address.');
+      AppToast.error('Please enter a valid email address.', context: context);
       return;
     }
     if (password.isEmpty) {
       setState(() => _localError = 'Please enter your password.');
+      AppToast.error('Please enter your password.', context: context);
       return;
     }
     setState(() => _localError = null);
@@ -63,12 +66,23 @@ class _LoginScreenState extends State<LoginScreen> {
     final ok = await auth.login(email: email, password: password);
     if (!mounted) return;
     if (ok) {
+      final userName = auth.user?.name.trim();
+      AppToast.success(
+        userName != null && userName.isNotEmpty
+            ? 'Welcome back, $userName!'
+            : 'Signed in successfully!',
+      );
       await Future.wait([
         context.read<ProfileProvider>().loadProfiles(),
         context.read<HistoryProvider>().loadHistory(),
       ]);
       if (!mounted) return;
       widget.onSignIn?.call();
+    } else {
+      AppToast.error(
+        auth.error ?? 'Sign in failed. Please check your credentials.',
+        context: context,
+      );
     }
   }
 
@@ -141,12 +155,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 width: double.infinity,
                 child: OutlinedButton(
                   onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Google OAuth is planned for Phase 2. Please sign in with email & password.',
-                        ),
-                      ),
+                    AppToast.info(
+                      'Google OAuth is planned for Phase 2. Please sign in with email & password.',
+                      context: context,
                     );
                   },
                   style: OutlinedButton.styleFrom(

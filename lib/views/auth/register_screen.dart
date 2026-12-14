@@ -3,6 +3,7 @@ import 'package:foodlence/config/app_colors.dart';
 import 'package:foodlence/providers/auth_provider.dart';
 import 'package:foodlence/providers/history_provider.dart';
 import 'package:foodlence/providers/profile_provider.dart';
+import 'package:foodlence/widgets/app_toast.dart';
 import 'package:provider/provider.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -50,22 +51,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     if (name.isEmpty) {
       setState(() => _localError = 'Please enter your full name.');
+      AppToast.error('Please enter your full name.', context: context);
       return;
     }
     if (email.isEmpty || !email.contains('@')) {
       setState(() => _localError = 'Please enter a valid email address.');
+      AppToast.error('Please enter a valid email address.', context: context);
       return;
     }
     if (password.length < 8) {
       setState(() => _localError = 'Password must be at least 8 characters.');
+      AppToast.error(
+        'Password must be at least 8 characters.',
+        context: context,
+      );
       return;
     }
     if (password != confirm) {
       setState(() => _localError = 'Passwords do not match.');
+      AppToast.error('Passwords do not match.', context: context);
       return;
     }
     if (!_agreed) {
       setState(() => _localError = 'Please accept the Terms of Service & Privacy Policy.');
+      AppToast.warning(
+        'Please accept the Terms of Service & Privacy Policy.',
+        context: context,
+      );
       return;
     }
 
@@ -79,12 +91,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
     if (!mounted) return;
     if (ok) {
+      AppToast.success('Account created! Welcome to FoodLense.');
       await Future.wait([
         context.read<ProfileProvider>().loadProfiles(),
         context.read<HistoryProvider>().loadHistory(),
       ]);
       if (!mounted) return;
       widget.onCreateAccount();
+    } else {
+      AppToast.error(
+        auth.error ?? 'Registration failed. Please try again.',
+        context: context,
+      );
     }
   }
 

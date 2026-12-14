@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:foodlence/config/app_colors.dart';
 import 'package:foodlence/models/scan_model.dart';
 import 'package:foodlence/providers/history_provider.dart';
+import 'package:foodlence/widgets/app_toast.dart';
 import 'package:provider/provider.dart';
 
 enum HistoryFilter { all, safe, caution, unsafe }
@@ -79,6 +80,7 @@ class _HistoryListScreenState extends State<HistoryListScreen> {
     );
     if (confirmed == true && mounted) {
       await context.read<HistoryProvider>().deleteScan(item.scanId);
+      AppToast.success('Deleted "${item.name}" from scan history.');
     }
   }
 

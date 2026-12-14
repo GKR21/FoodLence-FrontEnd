@@ -4,6 +4,7 @@ import '../../config/app_routes.dart';
 import '../../config/app_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
+import '../../widgets/app_toast.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -61,6 +62,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPressed: () async {
               await ApiService.instance.setBaseUrl(ctrl.text);
               if (ctx.mounted) Navigator.of(ctx).pop();
+              AppToast.success('Server endpoint updated.');
               if (mounted) {
                 await context.read<AuthProvider>().refreshBackendHealth();
               }
@@ -220,6 +222,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             appearance = "Light";
                           });
                           AppTheme.setThemeMode(ThemeMode.light);
+                          AppToast.info('Switched to Light theme.');
                         },
                       ),
                       _optionTile(
@@ -232,6 +235,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             appearance = "Dark";
                           });
                           AppTheme.setThemeMode(ThemeMode.dark);
+                          AppToast.info('Switched to Dark theme.');
                         },
                       ),
                       _optionTile(
@@ -244,6 +248,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             appearance = "System Default";
                           });
                           AppTheme.setThemeMode(ThemeMode.system);
+                          AppToast.info('Theme set to System Default.');
                         },
                       ),
                     ], isDark: isDark),
@@ -311,13 +316,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         "Account Privacy",
                         isDark: isDark,
                         onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Account data is stored securely and private.',
-                              ),
-                              duration: Duration(seconds: 2),
-                            ),
+                          AppToast.info(
+                            'Account data is stored securely and private.',
+                            context: context,
                           );
                         },
                       ),
@@ -447,12 +448,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             language = lang['name']!;
                           });
                           Navigator.of(ctx).pop();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content:
-                                  Text('Language switched to ${lang['name']}'),
-                              duration: const Duration(seconds: 2),
-                            ),
+                          AppToast.success(
+                            'Language switched to ${lang['name']}.',
                           );
                         },
                       );

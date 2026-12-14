@@ -3,6 +3,7 @@ import 'package:foodlence/config/app_colors.dart';
 import 'package:foodlence/models/allergen_model.dart';
 import 'package:foodlence/models/profile_model.dart';
 import 'package:foodlence/providers/profile_provider.dart';
+import 'package:foodlence/widgets/app_toast.dart';
 import 'package:provider/provider.dart';
 
 /// Live Allergen & Severity management screen synced with PATCH /api/v1/profiles/{id}.
@@ -39,15 +40,16 @@ class _AllergensScreenState extends State<AllergensScreen> {
 
   Future<void> _saveAllergens(
     ProfileProvider provider,
-    List<ProfileAllergenItem> updated,
-  ) async {
+    List<ProfileAllergenItem> updated, {
+    String? successMessage,
+  }) async {
     final payload = updated.map((e) => e.toInputJson()).toList();
     final res = await provider.updateActiveProfileAllergens(payload);
     if (!mounted) return;
     if (res == null && provider.error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(provider.error!)),
-      );
+      AppToast.error(provider.error!, context: context);
+    } else if (res != null && successMessage != null) {
+      AppToast.success(successMessage, context: context);
     }
   }
 
@@ -105,7 +107,11 @@ class _AllergensScreenState extends State<AllergensScreen> {
 
     if (confirmed != true || !mounted) return;
     final updated = allergens.where((a) => a.code != item.code).toList();
-    await _saveAllergens(provider, updated);
+    await _saveAllergens(
+      provider,
+      updated,
+      successMessage: '${item.name} removed from allergens.',
+    );
   }
 
   void _showAddAllergenSheet(BuildContext context, ProfileProvider provider) {
@@ -119,8 +125,9 @@ class _AllergensScreenState extends State<AllergensScreen> {
         .toList();
 
     if (available.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('All supported allergen groups are already added.')),
+      AppToast.info(
+        'All supported allergen groups are already added.',
+        context: context,
       );
       return;
     }
@@ -204,7 +211,11 @@ class _AllergensScreenState extends State<AllergensScreen> {
                           severity: severity,
                         ),
                       ];
-                      await _saveAllergens(provider, next);
+                      await _saveAllergens(
+                        provider,
+                        next,
+                        successMessage: '${selected.label} added to allergens.',
+                      );
                     },
                     child: const Text('Save Allergen'),
                   ),
@@ -336,7 +347,12 @@ class _AllergensScreenState extends State<AllergensScreen> {
                                     severity: newSeverity,
                                   );
                                 }).toList();
-                                await _saveAllergens(provider, updated);
+                                await _saveAllergens(
+                                  provider,
+                                  updated,
+                                  successMessage:
+                                      '${item.name} severity updated to ${newSeverity[0].toUpperCase()}${newSeverity.substring(1)}.',
+                                );
                               },
                               itemBuilder: (_) => const [
                                 PopupMenuItem(value: 'mild', child: Text('Mild')),

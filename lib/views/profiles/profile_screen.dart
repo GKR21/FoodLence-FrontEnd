@@ -5,6 +5,7 @@ import 'package:foodlence/providers/auth_provider.dart';
 import 'package:foodlence/providers/history_provider.dart';
 import 'package:foodlence/providers/profile_provider.dart';
 import 'package:foodlence/providers/scan_provider.dart';
+import 'package:foodlence/widgets/app_toast.dart';
 import 'package:provider/provider.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -146,7 +147,12 @@ class ProfileScreen extends StatelessWidget {
     );
 
     if (confirmed != true) return;
-    await provider.deleteProfile(profile.profileId);
+    final deleted = await provider.deleteProfile(profile.profileId);
+    if (deleted) {
+      AppToast.success('Profile "${profile.profileName}" deleted.');
+    } else {
+      AppToast.error(provider.error ?? 'Failed to delete profile.');
+    }
   }
 
   Future<void> _performLogout(BuildContext context) async {
@@ -155,6 +161,7 @@ class ProfileScreen extends StatelessWidget {
     context.read<ProfileProvider>().clear();
     context.read<HistoryProvider>().clear();
     context.read<ScanProvider>().clear();
+    AppToast.info('Signed out successfully.');
     Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
   }
 
@@ -287,7 +294,12 @@ class ProfileScreen extends StatelessWidget {
       ),
       onTap: () async {
         if (!profile.isDefault) {
-          await provider.switchActiveProfile(profile.profileId);
+          final switched = await provider.switchActiveProfile(profile.profileId);
+          if (switched) {
+            AppToast.success('Switched to "${profile.profileName}".');
+          } else if (provider.error != null) {
+            AppToast.error(provider.error!);
+          }
         }
         if (sheetContext.mounted) {
           Navigator.of(sheetContext).pop();

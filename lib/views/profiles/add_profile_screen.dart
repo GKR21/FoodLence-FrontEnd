@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:foodlence/config/app_colors.dart';
 import 'package:foodlence/providers/profile_provider.dart';
+import 'package:foodlence/widgets/app_toast.dart';
 import 'package:provider/provider.dart';
 
 /// Create a new allergen profile (up to 5 per user) via POST /api/v1/profiles.
@@ -37,6 +38,7 @@ class _AddProfileScreenState extends State<AddProfileScreen> {
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
       setState(() => _localError = 'Please enter a profile name.');
+      AppToast.error('Please enter a profile name.', context: context);
       return;
     }
     setState(() => _localError = null);
@@ -54,9 +56,12 @@ class _AddProfileScreenState extends State<AddProfileScreen> {
     if (!mounted) return;
 
     if (created != null) {
+      AppToast.success('Profile "${created.profileName}" created!');
       Navigator.of(context).pop(created);
     } else {
-      setState(() => _localError = provider.error ?? 'Failed to create profile.');
+      final err = provider.error ?? 'Failed to create profile.';
+      setState(() => _localError = err);
+      AppToast.error(err, context: context);
     }
   }
 
