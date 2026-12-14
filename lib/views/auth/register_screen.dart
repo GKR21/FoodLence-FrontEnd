@@ -28,6 +28,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
   bool _agreed = false;
+  bool _showPass = false;
+  bool _showConfirm = false;
   String? _localError;
 
   @override
@@ -160,14 +162,38 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 label: 'Password',
                 placeholder: 'Min. 8 characters',
                 controller: _passCtrl,
-                obscure: true,
+                obscure: !_showPass,
+                trailing: GestureDetector(
+                  onTap: () => setState(() => _showPass = !_showPass),
+                  child: Icon(
+                    _showPass
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    size: 18,
+                    color: isDark
+                        ? const Color(0xFF94A3B8)
+                        : AppColors.grayLight,
+                  ),
+                ),
               ),
               const SizedBox(height: 16),
               _Field(
                 label: 'Confirm password',
                 placeholder: 'Re-enter password',
                 controller: _confirmCtrl,
-                obscure: true,
+                obscure: !_showConfirm,
+                trailing: GestureDetector(
+                  onTap: () => setState(() => _showConfirm = !_showConfirm),
+                  child: Icon(
+                    _showConfirm
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    size: 18,
+                    color: isDark
+                        ? const Color(0xFF94A3B8)
+                        : AppColors.grayLight,
+                  ),
+                ),
               ),
 
               // Terms checkbox
@@ -362,6 +388,7 @@ class _Field extends StatefulWidget {
   final TextEditingController controller;
   final bool obscure;
   final TextInputType? keyboardType;
+  final Widget? trailing;
 
   const _Field({
     required this.label,
@@ -369,6 +396,7 @@ class _Field extends StatefulWidget {
     required this.controller,
     this.obscure = false,
     this.keyboardType,
+    this.trailing,
   });
 
   @override
@@ -421,27 +449,39 @@ class _FieldState extends State<_Field> {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: fieldBorder),
           ),
-          child: TextField(
-            controller: widget.controller,
-            focusNode: _focus,
-            obscureText: widget.obscure,
-            keyboardType: widget.keyboardType,
-            cursorColor: AppColors.teal,
-            style: TextStyle(
-              fontSize: 14,
-              color: isDark ? Colors.white : AppColors.textDark,
-            ),
-            decoration: InputDecoration(
-              filled: false,
-              hintText: widget.placeholder,
-              hintStyle: TextStyle(
-                color: isDark ? const Color(0xFF64748B) : AppColors.grayLight,
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: widget.controller,
+                  focusNode: _focus,
+                  obscureText: widget.obscure,
+                  keyboardType: widget.keyboardType,
+                  cursorColor: AppColors.teal,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: isDark ? Colors.white : AppColors.textDark,
+                  ),
+                  decoration: InputDecoration(
+                    filled: false,
+                    hintText: widget.placeholder,
+                    hintStyle: TextStyle(
+                      color: isDark
+                          ? const Color(0xFF64748B)
+                          : AppColors.grayLight,
+                    ),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                ),
               ),
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(vertical: 14),
-            ),
+              if (widget.trailing != null) ...[
+                const SizedBox(width: 8),
+                widget.trailing!,
+              ],
+            ],
           ),
         ),
       ],
