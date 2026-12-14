@@ -64,6 +64,34 @@ class AuthService {
     return UserModel.fromJson(data);
   }
 
+  Future<String> requestPasswordReset({required String email}) async {
+    final data = await _api.post(
+      '/auth/forgot-password',
+      skipAuth: true,
+      data: {'email': email.trim()},
+    ) as Map<String, dynamic>;
+    return (data['message'] as String?) ??
+        'If an account with that email exists, a verification code has been sent.';
+  }
+
+  Future<String> resetPassword({
+    required String email,
+    required String otp,
+    required String newPassword,
+  }) async {
+    final data = await _api.post(
+      '/auth/reset-password',
+      skipAuth: true,
+      data: {
+        'email': email.trim(),
+        'otp': otp.trim(),
+        'new_password': newPassword,
+      },
+    ) as Map<String, dynamic>;
+    return (data['message'] as String?) ??
+        'Password reset successfully. Please sign in.';
+  }
+
   Future<void> logout() async {
     final refreshToken = await _api.tokenStorage.getRefreshToken();
     try {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:foodlence/models/scan_model.dart';
 import 'package:foodlence/models/scan_result_model.dart';
+import 'package:foodlence/views/auth/forgot_password_screen.dart';
 import 'package:foodlence/views/auth/login_screen.dart';
 import 'package:foodlence/views/auth/register_screen.dart';
 import 'package:foodlence/views/disclaimer/disclaimer_screen.dart';
@@ -30,6 +31,7 @@ class AppRoutes {
   static const String disclaimer = '/disclaimer';
   static const String login = '/login';
   static const String register = '/register';
+  static const String forgotPassword = '/forgot-password';
   static const String home = '/home';
   static const String dashboard = '/dashboard';
   static const String profiles = '/profiles';
@@ -211,7 +213,16 @@ class AppRoutes {
               (route) => false,
             ),
             onCreateAccount: () => Navigator.of(context).pushNamed(register),
+            onForgotPassword: () =>
+                Navigator.of(context).pushNamed(forgotPassword),
             onGoogleSignIn: () {},
+          ),
+        );
+      case forgotPassword:
+        return MaterialPageRoute(
+          settings: routeSettings,
+          builder: (context) => ForgotPasswordScreen(
+            onBackToLogin: () => Navigator.of(context).pop(),
           ),
         );
       case register:

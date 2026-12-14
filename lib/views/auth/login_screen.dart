@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:foodlence/config/app_colors.dart';
+import 'package:foodlence/config/app_routes.dart';
 import 'package:foodlence/providers/auth_provider.dart';
 import 'package:foodlence/providers/history_provider.dart';
 import 'package:foodlence/providers/profile_provider.dart';
@@ -225,13 +226,24 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   const _Label('Password'),
                   GestureDetector(
-                    onTap: widget.onForgotPassword,
-                    child: const Text(
-                      'Forgot password?',
-                      style: TextStyle(
-                        color: _teal,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      if (widget.onForgotPassword != null) {
+                        widget.onForgotPassword!();
+                      } else {
+                        Navigator.of(context)
+                            .pushNamed(AppRoutes.forgotPassword);
+                      }
+                    },
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                      child: Text(
+                        'Forgot password?',
+                        style: TextStyle(
+                          color: _teal,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
