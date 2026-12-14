@@ -1,0 +1,123 @@
+import 'package:foodlence/models/scan_result_model.dart';
+import 'package:foodlence/models/user_model.dart';
+import 'package:foodlence/services/api_service.dart';
+
+class AuthResult {
+  final UserModel user;
+  final String accessToken;
+  final String refreshToken;
+
+  const AuthResult({
+    required this.user,
+    required this.accessToken,
+    required this.refreshToken,
+  });
+}
+
+class AuthService {
+  final ApiService _api;
+
+  AuthService({ApiService? api}) : _api = api ?? ApiService.instance;
+
+  Future<AuthResult> register({
+    required String email,
+    required String password,
+    required String displayName,
+    bool disclaimerAccepted = true,
+    String? deviceName,
+  }) async {
+    final data = await _api.post(
+      '/auth/register',
+      skipAuth: true,
+      data: {
+        'email': email.trim(),
+        'password': password,
+        'display_name': displayName.trim(),
+        'disclaimer_accepted': disclaimerAccepted,
+        'device_name': ?deviceName,
+      },
+    ) as Map<String, dynamic>;
+
+    return _persistAuth(data);
+  }
+
+  Future<AuthResult> login({
+    required String email,
+    required String password,
+    String? deviceName,
+  }) async {
+    final data = await _api.post(
+      '/auth/login',
+      skipAuth: true,
+      data: {
+        'email': email.trim(),
+        'password': password,
+        'device_name': ?deviceName,
+      },
+    ) as Map<String, dynamic>;
+
+    return _persistAuth(data);
+  }
+
+  Future<UserModel> fetchCurrentUser() async {
+    final data = await _api.get('/auth/me') as Map<String, dynamic>;
+    return UserModel.fromJson(data);
+  }
+
+  Future<void> logout() async {
+    final refreshToken = await _api.tokenStorage.getRefreshToken();
+    try {
+      if (refreshToken != null && refreshToken.isNotEmpty) {
+        await _api.post('/auth/logout', data: {'refresh_token': refreshToken});
+      }
+    } catch (_) {
+      // Even if server is unreachable, clear local session securely.
+    } finally {
+      await _api.tokenStorage.clearTokens();
+    }
+  }
+
+  Future<bool> hasStoredSession() async {
+    final access = await _api.tokenStorage.getAccessToken();
+    final refresh = await _api.tokenStorage.getRefreshToken();
+    return (access != null && access.isNotEmpty) ||
+        (refresh != null && refresh.isNotEmpty);
+  }
+
+  Future<BackendHealthModel> checkBackendHealth() async {
+    try {
+      final data = await _api.get('/health/ready', rawPath: true, skipAuth: true)
+          as Map<String, dynamic>;
+      return BackendHealthModel.fromJson(data);
+    } on ApiException catch (e) {
+      return BackendHealthModel(
+        isOnline: false,
+        status: 'offline',
+        errorMessage: e.message,
+      );
+    } catch (e) {
+      return BackendHealthModel(
+        isOnline: false,
+        status: 'offline',
+        errorMessage: e.toString(),
+      );
+    }
+  }
+
+  Future<AuthResult> _persistAuth(Map<String, dynamic> data) async {
+    final user = UserModel.fromJson(data['user'] as Map<String, dynamic>);
+    final tokens = data['tokens'] as Map<String, dynamic>;
+    final accessToken = tokens['access_token'] as String;
+    final refreshToken = tokens['refresh_token'] as String;
+
+    await _api.tokenStorage.saveTokens(
+      accessToken: accessToken,
+      refreshToken: refreshToken,
+    );
+    return AuthResult(
+      user: user,
+      accessToken: accessToken,
+      refreshToken: refreshToken,
+    );
+  }
+}

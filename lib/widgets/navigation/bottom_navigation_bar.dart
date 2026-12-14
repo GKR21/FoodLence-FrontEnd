@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:foodlence/config/app_routes.dart';
 import 'package:foodlence/config/app_theme.dart';
 import 'package:foodlence/models/scan_model.dart';
+import 'package:foodlence/providers/auth_provider.dart';
+import 'package:foodlence/providers/history_provider.dart';
+import 'package:foodlence/providers/profile_provider.dart';
+import 'package:foodlence/providers/scan_provider.dart';
 import 'package:foodlence/views/dashboard/dashboard_screen.dart';
 import 'package:foodlence/views/history/history_detail_screen.dart';
 import 'package:foodlence/views/history/history_screen.dart';
 import 'package:foodlence/views/profiles/profile_screen.dart';
 import 'package:foodlence/views/scanner/scanner_screen.dart';
+import 'package:provider/provider.dart';
 
 /// Root navigation shell hosting the 4 main app sections with a custom dock bottom bar.
 class MainNavigationScreen extends StatefulWidget {
@@ -25,6 +30,30 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final auth = context.read<AuthProvider>();
+      if (auth.isAuthenticated) {
+        final profiles = context.read<ProfileProvider>();
+        final history = context.read<HistoryProvider>();
+        if (profiles.profiles.isEmpty) {
+          profiles.loadProfiles();
+        }
+        if (history.items.isEmpty) {
+          history.loadHistory();
+        }
+      }
+      auth.refreshBackendHealth();
+    });
+  }
+
+  Future<void> _logout() async {
+    await context.read<AuthProvider>().logout();
+    if (!mounted) return;
+    context.read<ProfileProvider>().clear();
+    context.read<HistoryProvider>().clear();
+    context.read<ScanProvider>().clear();
+    Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
   }
 
   void _onTabTapped(int index) {
@@ -80,9 +109,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           if (target == 'allergens') {
             Navigator.of(context).pushNamed(AppRoutes.allergens);
           } else if (target == 'login') {
-            Navigator.of(
-              context,
-            ).pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
+            _logout();
           } else {
             Navigator.of(context).pushNamed(AppRoutes.settings);
           }

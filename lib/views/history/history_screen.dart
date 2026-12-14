@@ -1,21 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:foodlence/config/app_colors.dart';
 import 'package:foodlence/models/scan_model.dart';
-
-// ─────────────────────────────────────────────────────────────
-// History List Screen
-// ─────────────────────────────────────────────────────────────
+import 'package:foodlence/providers/history_provider.dart';
+import 'package:provider/provider.dart';
 
 enum HistoryFilter { all, safe, caution, unsafe }
 
 class HistoryListScreen extends StatefulWidget {
-  /// Called when a history row is tapped (open the detail screen here).
   final ValueChanged<ScanItem> onItemTap;
-
-  /// Called from the empty state's "Start Scanning" button.
   final VoidCallback onStartScanning;
-
-  /// Your existing bottom navigation bar widget (optional).
   final Widget? bottomNavigationBar;
 
   const HistoryListScreen({
@@ -35,21 +28,65 @@ class _HistoryListScreenState extends State<HistoryListScreen> {
   HistoryFilter _filter = HistoryFilter.all;
   String _search = '';
 
-  List<ScanItem> get _filtered => kHistory.where((item) {
-    if (_filter != HistoryFilter.all && item.verdict.name != _filter.name) {
-      return false;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<HistoryProvider>().loadHistory();
+      }
+    });
+  }
+
+  List<ScanItem> _filtered(List<ScanItem> source) {
+    return source.where((item) {
+      if (_filter != HistoryFilter.all && item.verdict.name != _filter.name) {
+        return false;
+      }
+      if (_search.isNotEmpty) {
+        final q = _search.toLowerCase();
+        if (!item.name.toLowerCase().contains(q) &&
+            !item.rawOcrPreview.toLowerCase().contains(q)) {
+          return false;
+        }
+      }
+      return true;
+    }).toList();
+  }
+
+  Future<void> _refresh() async {
+    await context.read<HistoryProvider>().loadHistory();
+  }
+
+  Future<void> _confirmDelete(ScanItem item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Scan'),
+        content: Text('Delete "${item.name}" from your scan history?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      await context.read<HistoryProvider>().deleteScan(item.scanId);
     }
-    if (_search.isNotEmpty &&
-        !item.name.toLowerCase().contains(_search.toLowerCase())) {
-      return false;
-    }
-    return true;
-  }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final items = _filtered;
+    final history = context.watch<HistoryProvider>();
+    final items = _filtered(history.items);
 
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF0F172A) : AppColors.surfaceSlate,
@@ -57,20 +94,41 @@ class _HistoryListScreenState extends State<HistoryListScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            _buildHeader(isDark),
+            _buildHeader(isDark, history.total),
+            if (history.error != null)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF2F2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  history.error!,
+                  style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13),
+                ),
+              ),
             Expanded(
-              child: items.isEmpty
-                  ? _buildEmptyState(isDark)
-                  : ListView.separated(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: items.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 12),
-                      itemBuilder: (_, i) => _HistoryTile(
-                        item: items[i],
-                        onTap: () => widget.onItemTap(items[i]),
-                        isDark: isDark,
-                      ),
-                    ),
+              child: RefreshIndicator(
+                color: _teal,
+                onRefresh: _refresh,
+                child: history.isLoading && history.items.isEmpty
+                    ? const Center(child: CircularProgressIndicator(color: _teal))
+                    : items.isEmpty
+                        ? _buildEmptyState(isDark)
+                        : ListView.separated(
+                            padding: const EdgeInsets.all(16),
+                            itemCount: items.length,
+                            separatorBuilder: (_, _) => const SizedBox(height: 12),
+                            itemBuilder: (_, i) => _HistoryTile(
+                              item: items[i],
+                              onTap: () => widget.onItemTap(items[i]),
+                              onDelete: () => _confirmDelete(items[i]),
+                              isDark: isDark,
+                            ),
+                          ),
+              ),
             ),
           ],
         ),
@@ -78,10 +136,10 @@ class _HistoryListScreenState extends State<HistoryListScreen> {
     );
   }
 
-  Widget _buildHeader(bool isDark) {
+  Widget _buildHeader(bool isDark, int total) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E293B) : Colors.white,
         boxShadow: const [
@@ -95,105 +153,69 @@ class _HistoryListScreenState extends State<HistoryListScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Scan History',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : const Color(0xFF111827),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Search box
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              color: isDark
-                  ? const Color(0xFF0F172A)
-                  : const Color(0xFFF9FAFB),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isDark
-                    ? const Color(0xFF334155)
-                    : const Color(0xFFE5E7EB),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Scan History',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? Colors.white : const Color(0xFF111827),
+                ),
               ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.search,
-                  size: 18,
+              Text(
+                '$total saved',
+                style: TextStyle(
+                  fontSize: 13,
                   color: isDark
-                      ? const Color(0xFF64748B)
-                      : const Color(0xFF9CA3AF),
+                      ? const Color(0xFF94A3B8)
+                      : const Color(0xFF6B7280),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextField(
-                    onChanged: (v) => setState(() => _search = v),
-                    cursorColor: _teal,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: isDark ? Colors.white : const Color(0xFF111827),
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Search scans...',
-                      hintStyle: TextStyle(
-                        color: isDark
-                            ? const Color(0xFF64748B)
-                            : const Color(0xFF9CA3AF),
-                      ),
-                      border: InputBorder.none,
-                      contentPadding:
-                          const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                  ),
-                ),
-              ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            onChanged: (v) => setState(() => _search = v),
+            decoration: InputDecoration(
+              hintText: 'Search products or ingredients...',
+              prefixIcon: const Icon(Icons.search_rounded, size: 20),
+              isDense: true,
+              filled: true,
+              fillColor:
+                  isDark ? const Color(0xFF0F172A) : const Color(0xFFF3F4F6),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
             ),
           ),
           const SizedBox(height: 12),
-
-          // Filter chips
-          Row(
-            children: HistoryFilter.values.map((f) {
-              final selected = _filter == f;
-              final label = f.name[0].toUpperCase() + f.name.substring(1);
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: GestureDetector(
-                  onTap: () => setState(() => _filter = f),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: HistoryFilter.values.map((f) {
+                final selected = _filter == f;
+                final label = f.name[0].toUpperCase() + f.name.substring(1);
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(label),
+                    selected: selected,
+                    selectedColor: _teal,
+                    labelStyle: TextStyle(
                       color: selected
-                          ? _teal
-                          : (isDark
-                              ? const Color(0xFF334155)
-                              : const Color(0xFFF3F4F6)),
-                      borderRadius: BorderRadius.circular(999),
+                          ? Colors.white
+                          : (isDark ? Colors.white70 : const Color(0xFF374151)),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12.5,
                     ),
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: selected
-                            ? Colors.white
-                            : (isDark
-                                ? const Color(0xFFCBD5E1)
-                                : const Color(0xFF6B7280)),
-                      ),
-                    ),
+                    onSelected: (_) => setState(() => _filter = f),
                   ),
-                ),
-              );
-            }).toList(),
+                );
+              }).toList(),
+            ),
           ),
         ],
       ),
@@ -201,78 +223,164 @@ class _HistoryListScreenState extends State<HistoryListScreen> {
   }
 
   Widget _buildEmptyState(bool isDark) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+    return ListView(
+      padding: const EdgeInsets.all(32),
+      children: [
+        const SizedBox(height: 60),
+        Icon(
+          Icons.history_rounded,
+          size: 56,
+          color: isDark ? const Color(0xFF475569) : const Color(0xFF9CA3AF),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'No matching scans',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: isDark ? Colors.white : const Color(0xFF111827),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Your saved label analyses will appear here so you can review or re-check them for other family profiles anytime.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 13.5,
+            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF6B7280),
+          ),
+        ),
+        const SizedBox(height: 20),
+        Center(
+          child: FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: _teal),
+            onPressed: widget.onStartScanning,
+            child: const Text('Start Scanning'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _HistoryTile extends StatelessWidget {
+  final ScanItem item;
+  final VoidCallback onTap;
+  final VoidCallback onDelete;
+  final bool isDark;
+
+  const _HistoryTile({
+    required this.item,
+    required this.onTap,
+    required this.onDelete,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final v = item.verdict;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1E293B) : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isDark ? const Color(0xFF334155) : const Color(0xFFE5E7EB),
+          ),
+        ),
+        child: Row(
           children: [
             Container(
-              width: 80,
-              height: 80,
+              width: 48,
+              height: 48,
               decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF1E293B)
-                    : const Color(0xFFF3F4F6),
-                borderRadius: BorderRadius.circular(24),
+                color: v.bg,
+                borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(
-                Icons.access_time,
-                size: 32,
-                color: isDark
-                    ? const Color(0xFF64748B)
-                    : const Color(0xFFD1D5DB),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'No scans yet',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white : const Color(0xFF374151),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Scan your first food label to see results here.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.6,
-                color: isDark
-                    ? const Color(0xFF94A3B8)
-                    : const Color(0xFF9CA3AF),
-              ),
-            ),
-            const SizedBox(height: 24),
-            GestureDetector(
-              onTap: widget.onStartScanning,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 12,
+              alignment: Alignment.center,
+              child: Text(
+                v.icon,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: v.color,
                 ),
-                decoration: BoxDecoration(
-                  color: _teal,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _teal.withValues(alpha: 0.3),
-                      blurRadius: 15,
-                      offset: const Offset(0, 8),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white : const Color(0xFF111827),
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${item.date}${item.profileName != null ? ' · ${item.profileName}' : ''}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isDark
+                          ? const Color(0xFF94A3B8)
+                          : const Color(0xFF6B7280),
+                    ),
+                  ),
+                  if (item.rawOcrPreview.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      item.rawOcrPreview,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark
+                            ? const Color(0xFF64748B)
+                            : const Color(0xFF9CA3AF),
+                      ),
                     ),
                   ],
-                ),
-                child: const Text(
-                  'Start Scanning',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: v.bg,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    v.label,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.bold,
+                      color: v.color,
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(height: 6),
+                InkWell(
+                  onTap: onDelete,
+                  child: const Icon(
+                    Icons.delete_outline,
+                    size: 18,
+                    color: Color(0xFF9CA3AF),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -281,156 +389,5 @@ class _HistoryListScreenState extends State<HistoryListScreen> {
   }
 }
 
-class _HistoryTile extends StatefulWidget {
-  final ScanItem item;
-  final VoidCallback onTap;
-  final bool isDark;
-
-  const _HistoryTile({
-    required this.item,
-    required this.onTap,
-    this.isDark = false,
-  });
-
-  @override
-  State<_HistoryTile> createState() => _HistoryTileState();
-}
-
-class _HistoryTileState extends State<_HistoryTile> {
-  bool _pressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final item = widget.item;
-    final v = item.verdict;
-    final isDark = widget.isDark;
-
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) => setState(() => _pressed = false),
-      onTapCancel: () => setState(() => _pressed = false),
-      onTap: widget.onTap,
-      child: AnimatedScale(
-        scale: _pressed ? 0.98 : 1.0,
-        duration: const Duration(milliseconds: 100),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E293B) : Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isDark ? const Color(0xFF334155) : const Color(0xFFE5E7EB),
-            ),
-          ),
-          child: Row(
-            children: [
-              // Thumbnail + verdict dot
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.network(
-                      item.img,
-                      width: 56,
-                      height: 56,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Container(
-                        width: 56,
-                        height: 56,
-                        color: isDark
-                            ? const Color(0xFF334155)
-                            : const Color(0xFFF3F4F6),
-                        child: Icon(
-                          Icons.fastfood,
-                          color: isDark
-                              ? const Color(0xFF94A3B8)
-                              : const Color(0xFFD1D5DB),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    bottom: -4,
-                    right: -4,
-                    child: Container(
-                      width: 16,
-                      height: 16,
-                      decoration: BoxDecoration(
-                        color: v.dot,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: isDark
-                              ? const Color(0xFF1E293B)
-                              : Colors.white,
-                          width: 2,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(width: 16),
-
-              // Text
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: isDark ? Colors.white : const Color(0xFF111827),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      item.date,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark
-                            ? const Color(0xFF94A3B8)
-                            : const Color(0xFF9CA3AF),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: v.bg,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        '${v.icon} ${v.label}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: v.color,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              Icon(
-                Icons.chevron_right,
-                size: 20,
-                color: isDark
-                    ? const Color(0xFF64748B)
-                    : const Color(0xFFD1D5DB),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
+/// Compatibility alias matching the 65-file architecture naming.
+typedef HistoryScreen = HistoryListScreen;

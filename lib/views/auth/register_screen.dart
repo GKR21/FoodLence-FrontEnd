@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:foodlence/config/app_colors.dart';
+import 'package:foodlence/providers/auth_provider.dart';
+import 'package:foodlence/providers/history_provider.dart';
+import 'package:foodlence/providers/profile_provider.dart';
+import 'package:provider/provider.dart';
 
 class RegisterScreen extends StatefulWidget {
   /// Called when the user taps "Back" or "Sign in".
@@ -24,6 +28,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
   bool _agreed = false;
+  String? _localError;
 
   @override
   void dispose() {
@@ -32,6 +37,53 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _passCtrl.dispose();
     _confirmCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleRegister() async {
+    FocusScope.of(context).unfocus();
+    final name = _nameCtrl.text.trim();
+    final email = _emailCtrl.text.trim();
+    final password = _passCtrl.text;
+    final confirm = _confirmCtrl.text;
+
+    if (name.isEmpty) {
+      setState(() => _localError = 'Please enter your full name.');
+      return;
+    }
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _localError = 'Please enter a valid email address.');
+      return;
+    }
+    if (password.length < 8) {
+      setState(() => _localError = 'Password must be at least 8 characters.');
+      return;
+    }
+    if (password != confirm) {
+      setState(() => _localError = 'Passwords do not match.');
+      return;
+    }
+    if (!_agreed) {
+      setState(() => _localError = 'Please accept the Terms of Service & Privacy Policy.');
+      return;
+    }
+
+    setState(() => _localError = null);
+    final auth = context.read<AuthProvider>();
+    final ok = await auth.register(
+      email: email,
+      password: password,
+      displayName: name,
+      disclaimerAccepted: _agreed,
+    );
+    if (!mounted) return;
+    if (ok) {
+      await Future.wait([
+        context.read<ProfileProvider>().loadProfiles(),
+        context.read<HistoryProvider>().loadHistory(),
+      ]);
+      if (!mounted) return;
+      widget.onCreateAccount();
+    }
   }
 
   @override
@@ -176,33 +228,85 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
 
               // Create account button
-              const SizedBox(height: 24),
-              _PressableScale(
-                onTap: widget.onCreateAccount,
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  decoration: BoxDecoration(
-                    color: AppColors.teal,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.teal.withValues(alpha: 0.3),
-                        blurRadius: 15,
-                        offset: const Offset(0, 8),
+              const SizedBox(height: 20),
+              Consumer<AuthProvider>(
+                builder: (context, auth, _) {
+                  final err = _localError ?? auth.error;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (err != null && err.isNotEmpty) ...[
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          margin: const EdgeInsets.only(bottom: 16),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF2F2),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFFECACA)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.error_outline,
+                                color: Color(0xFFDC2626),
+                                size: 18,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  err,
+                                  style: const TextStyle(
+                                    color: Color(0xFFB91C1C),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      _PressableScale(
+                        onTap: auth.isLoading ? () {} : _handleRegister,
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          decoration: BoxDecoration(
+                            color: auth.isLoading
+                                ? AppColors.teal.withValues(alpha: 0.7)
+                                : AppColors.teal,
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.teal.withValues(alpha: 0.3),
+                                blurRadius: 15,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          alignment: Alignment.center,
+                          child: auth.isLoading
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text(
+                                  'Create Account',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                        ),
                       ),
                     ],
-                  ),
-                  alignment: Alignment.center,
-                  child: const Text(
-                    'Create Account',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
+                  );
+                },
               ),
 
               // Sign in link
