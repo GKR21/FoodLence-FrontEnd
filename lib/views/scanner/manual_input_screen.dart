@@ -248,6 +248,7 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
                                           ),
                                           contentPadding:
                                               const EdgeInsets.all(16),
+                                          filled: false,
                                           border: InputBorder.none,
                                           enabledBorder: InputBorder.none,
                                           focusedBorder: InputBorder.none,

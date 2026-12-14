@@ -37,10 +37,116 @@ class ProfileScreen extends StatelessWidget {
     if (target == 'allergens') {
       Navigator.of(context).pushNamed(AppRoutes.allergens);
     } else if (target == 'login') {
-      _performLogout(context);
+      _confirmLogout(context);
     } else {
       Navigator.of(context).pushNamed(AppRoutes.settings);
     }
+  }
+
+  Future<void> _confirmLogout(BuildContext context) async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          'Sign Out?',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: isDark ? Colors.white : const Color(0xFF111827),
+          ),
+        ),
+        content: Text(
+          'Are you sure you want to sign out of your account?',
+          style: TextStyle(
+            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF4B5563),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: isDark ? Colors.white70 : const Color(0xFF6B7280),
+              ),
+            ),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Sign Out'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+    if (go != null) {
+      go!('login');
+      return;
+    }
+    await _performLogout(context);
+  }
+
+  Future<void> _confirmDeleteProfile(
+    BuildContext sheetContext,
+    ProfileProvider provider,
+    ProfileModel profile,
+    bool isDark,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: sheetContext,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          'Delete Profile?',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: isDark ? Colors.white : const Color(0xFF111827),
+          ),
+        ),
+        content: Text(
+          'Are you sure you want to delete "${profile.profileName}" and its allergen settings? This action cannot be undone.',
+          style: TextStyle(
+            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF4B5563),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: isDark ? Colors.white70 : const Color(0xFF6B7280),
+              ),
+            ),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+    await provider.deleteProfile(profile.profileId);
   }
 
   Future<void> _performLogout(BuildContext context) async {
@@ -168,10 +274,14 @@ class ProfileScreen extends StatelessWidget {
             const Icon(Icons.check_circle, color: primaryColor)
           else if (provider.profiles.length > 1)
             IconButton(
+              tooltip: 'Delete profile',
               icon: const Icon(Icons.delete_outline, color: Color(0xFFDC2626), size: 20),
-              onPressed: () async {
-                await provider.deleteProfile(profile.profileId);
-              },
+              onPressed: () => _confirmDeleteProfile(
+                sheetContext,
+                provider,
+                profile,
+                isDark,
+              ),
             ),
         ],
       ),
@@ -407,7 +517,7 @@ class ProfileScreen extends StatelessWidget {
 
               // Sign Out Button
               OutlinedButton.icon(
-                onPressed: () => _handleNavigation(context, 'login'),
+                onPressed: () => _confirmLogout(context),
                 icon: const Icon(Icons.logout_rounded, color: Color(0xFFDC2626)),
                 label: const Text(
                   'Sign Out',

@@ -88,8 +88,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? const Color(0xFF0F172A) : Colors.white;
+    final primaryText = isDark ? Colors.white : AppColors.textDark;
+    final secondaryText = isDark ? const Color(0xFF94A3B8) : AppColors.gray;
+    final checkBorder = isDark
+        ? const Color(0xFF475569)
+        : AppColors.checkBorder;
+
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: bgColor,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
@@ -118,18 +126,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: 24),
 
-              const Text(
+              Text(
                 'Create account',
                 style: TextStyle(
                   fontSize: 30,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textDark,
+                  color: primaryText,
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Join FoodLense to scan smarter',
-                style: TextStyle(fontSize: 15, color: AppColors.gray),
+                style: TextStyle(fontSize: 15, color: secondaryText),
               ),
               const SizedBox(height: 32),
 
@@ -179,9 +187,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         color: _agreed ? AppColors.teal : Colors.transparent,
                         borderRadius: BorderRadius.circular(4),
                         border: Border.all(
-                          color: _agreed
-                              ? AppColors.teal
-                              : AppColors.checkBorder,
+                          color: _agreed ? AppColors.teal : checkBorder,
                           width: 2,
                         ),
                       ),
@@ -196,13 +202,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text.rich(
-                        const TextSpan(
+                        TextSpan(
                           style: TextStyle(
-                            color: AppColors.gray,
+                            color: secondaryText,
                             fontSize: 13,
                             height: 1.6,
                           ),
-                          children: [
+                          children: const [
                             TextSpan(text: 'I agree to the '),
                             TextSpan(
                               text: 'Terms of Service',
@@ -240,23 +246,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           padding: const EdgeInsets.all(12),
                           margin: const EdgeInsets.only(bottom: 16),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFEF2F2),
+                            color: isDark
+                                ? const Color(0xFF450A0A)
+                                : const Color(0xFFFEF2F2),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFFECACA)),
+                            border: Border.all(
+                              color: isDark
+                                  ? const Color(0xFF7F1D1D)
+                                  : const Color(0xFFFECACA),
+                            ),
                           ),
                           child: Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.error_outline,
-                                color: Color(0xFFDC2626),
+                                color: isDark
+                                    ? const Color(0xFFFCA5A5)
+                                    : const Color(0xFFDC2626),
                                 size: 18,
                               ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
                                   err,
-                                  style: const TextStyle(
-                                    color: Color(0xFFB91C1C),
+                                  style: TextStyle(
+                                    color: isDark
+                                        ? const Color(0xFFFCA5A5)
+                                        : const Color(0xFFB91C1C),
                                     fontSize: 13,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -314,9 +330,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text(
+                  Text(
                     'Already have an account? ',
-                    style: TextStyle(color: AppColors.gray, fontSize: 14),
+                    style: TextStyle(color: secondaryText, fontSize: 14),
                   ),
                   GestureDetector(
                     onTap: widget.onGoToLogin,
@@ -376,14 +392,22 @@ class _FieldState extends State<_Field> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final focused = _focus.hasFocus;
+    final fieldFill = focused
+        ? (isDark ? const Color(0xFF1E293B) : Colors.white)
+        : (isDark ? const Color(0xFF1E293B) : AppColors.fill);
+    final fieldBorder = focused
+        ? AppColors.teal
+        : (isDark ? const Color(0xFF334155) : AppColors.border);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           widget.label,
-          style: const TextStyle(
-            color: AppColors.label,
+          style: TextStyle(
+            color: isDark ? const Color(0xFFE2E8F0) : AppColors.label,
             fontSize: 13,
             fontWeight: FontWeight.w600,
           ),
@@ -393,11 +417,9 @@ class _FieldState extends State<_Field> {
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            color: focused ? Colors.white : AppColors.fill,
+            color: fieldFill,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: focused ? AppColors.teal : AppColors.border,
-            ),
+            border: Border.all(color: fieldBorder),
           ),
           child: TextField(
             controller: widget.controller,
@@ -405,11 +427,19 @@ class _FieldState extends State<_Field> {
             obscureText: widget.obscure,
             keyboardType: widget.keyboardType,
             cursorColor: AppColors.teal,
-            style: const TextStyle(fontSize: 14, color: AppColors.textDark),
+            style: TextStyle(
+              fontSize: 14,
+              color: isDark ? Colors.white : AppColors.textDark,
+            ),
             decoration: InputDecoration(
+              filled: false,
               hintText: widget.placeholder,
-              hintStyle: const TextStyle(color: AppColors.grayLight),
+              hintStyle: TextStyle(
+                color: isDark ? const Color(0xFF64748B) : AppColors.grayLight,
+              ),
               border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(vertical: 14),
             ),
           ),
