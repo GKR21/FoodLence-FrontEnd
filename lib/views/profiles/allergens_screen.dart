@@ -51,6 +51,63 @@ class _AllergensScreenState extends State<AllergensScreen> {
     }
   }
 
+  Future<void> _confirmDeleteAllergen(
+    BuildContext context,
+    ProfileProvider provider,
+    List<ProfileAllergenItem> allergens,
+    ProfileAllergenItem item,
+  ) async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final profileName = provider.activeProfile?.profileName ?? 'this profile';
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          'Remove Allergen?',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: isDark ? Colors.white : const Color(0xFF111827),
+          ),
+        ),
+        content: Text(
+          'Are you sure you want to remove "${item.name}" from $profileName?',
+          style: TextStyle(
+            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF4B5563),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: isDark ? Colors.white70 : const Color(0xFF6B7280),
+              ),
+            ),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    final updated = allergens.where((a) => a.code != item.code).toList();
+    await _saveAllergens(provider, updated);
+  }
+
   void _showAddAllergenSheet(BuildContext context, ProfileProvider provider) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final current = provider.activeProfile;
@@ -289,16 +346,17 @@ class _AllergensScreenState extends State<AllergensScreen> {
                               child: const Icon(Icons.tune_rounded, size: 20),
                             ),
                             IconButton(
+                              tooltip: 'Delete allergen',
                               icon: const Icon(
                                 Icons.delete_outline,
                                 color: Color(0xFFDC2626),
                               ),
-                              onPressed: () async {
-                                final updated = allergens
-                                    .where((a) => a.code != item.code)
-                                    .toList();
-                                await _saveAllergens(provider, updated);
-                              },
+                              onPressed: () => _confirmDeleteAllergen(
+                                context,
+                                provider,
+                                allergens,
+                                item,
+                              ),
                             ),
                           ],
                         ),
