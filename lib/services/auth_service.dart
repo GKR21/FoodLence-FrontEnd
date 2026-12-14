@@ -1,6 +1,8 @@
+import 'package:foodlence/config/app_constants.dart';
 import 'package:foodlence/models/scan_result_model.dart';
 import 'package:foodlence/models/user_model.dart';
 import 'package:foodlence/services/api_service.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 class AuthResult {
   final UserModel user;
@@ -59,6 +61,56 @@ class AuthService {
     return _persistAuth(data);
   }
 
+  GoogleSignIn _createGoogleSignIn() {
+    final webClientId = AppConstants.googleWebClientId.trim();
+    return GoogleSignIn(
+      scopes: const ['email', 'profile'],
+      serverClientId: webClientId.isNotEmpty ? webClientId : null,
+    );
+  }
+
+  /// Launches the native Google Sign-In picker and exchanges the Google token
+  /// with POST /api/v1/auth/google. Returns null if the user cancels.
+  Future<AuthResult?> loginWithGoogle({String? deviceName}) async {
+    final googleSignIn = _createGoogleSignIn();
+    try {
+      await googleSignIn.signOut();
+    } catch (_) {
+      // Ignore if no prior Google session exists.
+    }
+
+    final account = await googleSignIn.signIn();
+    if (account == null) {
+      return null;
+    }
+
+    final googleAuth = await account.authentication;
+    final idToken = googleAuth.idToken;
+    final accessToken = googleAuth.accessToken;
+
+    if ((idToken == null || idToken.isEmpty) &&
+        (accessToken == null || accessToken.isEmpty)) {
+      throw ApiException(
+        message:
+            'Google did not return an authentication token. Check your OAuth Client ID and SHA-1 setup.',
+      );
+    }
+
+    final data = await _api.post(
+      '/auth/google',
+      skipAuth: true,
+      data: {
+        if (idToken != null && idToken.isNotEmpty) 'id_token': idToken,
+        if (accessToken != null && accessToken.isNotEmpty)
+          'access_token': accessToken,
+        'disclaimer_accepted': true,
+        'device_name': ?deviceName,
+      },
+    ) as Map<String, dynamic>;
+
+    return _persistAuth(data);
+  }
+
   Future<UserModel> fetchCurrentUser() async {
     final data = await _api.get('/auth/me') as Map<String, dynamic>;
     return UserModel.fromJson(data);
@@ -101,6 +153,9 @@ class AuthService {
     } catch (_) {
       // Even if server is unreachable, clear local session securely.
     } finally {
+      try {
+        await _createGoogleSignIn().signOut();
+      } catch (_) {}
       await _api.tokenStorage.clearTokens();
     }
   }

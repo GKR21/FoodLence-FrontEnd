@@ -87,6 +87,31 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _handleGoogleSignIn() async {
+    FocusScope.of(context).unfocus();
+    setState(() => _localError = null);
+
+    final auth = context.read<AuthProvider>();
+    final ok = await auth.loginWithGoogle();
+    if (!mounted) return;
+    if (ok) {
+      final userName = auth.user?.name.trim();
+      AppToast.success(
+        userName != null && userName.isNotEmpty
+            ? 'Welcome, $userName!'
+            : 'Signed in with Google!',
+      );
+      await Future.wait([
+        context.read<ProfileProvider>().loadProfiles(),
+        context.read<HistoryProvider>().loadHistory(),
+      ]);
+      if (!mounted) return;
+      widget.onSignIn?.call();
+    } else if (auth.error != null && auth.error!.isNotEmpty) {
+      AppToast.error(auth.error!, context: context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -152,38 +177,35 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 32),
 
               // Google button
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () {
-                    AppToast.info(
-                      'Google OAuth is planned for Phase 2. Please sign in with email & password.',
-                      context: context,
-                    );
-                  },
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: surfaceColor,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    side: BorderSide(color: borderColor),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    foregroundColor: primaryText,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const _GoogleG(),
-                      const SizedBox(width: 12),
-                      Text(
-                        'Continue with Google',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: primaryText,
-                        ),
+              Consumer<AuthProvider>(
+                builder: (context, auth, _) => SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: auth.isLoading ? null : _handleGoogleSignIn,
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: surfaceColor,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      side: BorderSide(color: borderColor),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
                       ),
-                    ],
+                      foregroundColor: primaryText,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const _GoogleG(),
+                        const SizedBox(width: 12),
+                        Text(
+                          'Continue with Google',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: primaryText,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

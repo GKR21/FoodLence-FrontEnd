@@ -102,6 +102,39 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Signs in via Google OAuth. Returns true on success, false on cancel/error.
+  /// If the user cancels the picker, `error` remains null.
+  Future<bool> loginWithGoogle() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final result = await _authService.loginWithGoogle(
+        deviceName: kIsWeb ? 'web' : defaultTargetPlatform.name,
+      );
+      if (result == null) {
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
+      _user = result.user;
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } on ApiException catch (e) {
+      _error = e.message;
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    } catch (e) {
+      _error = 'Google sign-in failed: $e';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<bool> register({
     required String email,
     required String password,

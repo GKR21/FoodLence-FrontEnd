@@ -25,4 +25,10 @@ class AppConstants {
   static String get backendBaseUrl => defaultBackendBaseUrl;
   static String get apiV1Prefix => '/api/v1';
   static String get backendHealthUrl => '$backendBaseUrl/health/ready';
+
+  /// Optional Google Web OAuth Client ID (for obtaining an idToken on Android/Web).
+  /// Override with: `--dart-define=GOOGLE_WEB_CLIENT_ID=<web-client-id>`
+  static const String googleWebClientId = String.fromEnvironment(
+    'GOOGLE_WEB_CLIENT_ID',
+  );
 }
