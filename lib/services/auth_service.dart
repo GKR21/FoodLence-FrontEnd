@@ -34,7 +34,7 @@ class AuthService {
         'password': password,
         'display_name': displayName.trim(),
         'disclaimer_accepted': disclaimerAccepted,
-        if (deviceName != null) 'device_name': deviceName,
+        'device_name': ?deviceName,
       },
     ) as Map<String, dynamic>;
 
@@ -52,7 +52,7 @@ class AuthService {
       data: {
         'email': email.trim(),
         'password': password,
-        if (deviceName != null) 'device_name': deviceName,
+        'device_name': ?deviceName,
       },
     ) as Map<String, dynamic>;
 

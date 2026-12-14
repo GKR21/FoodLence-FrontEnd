@@ -31,8 +31,8 @@ class ScanService {
           'product_name': productName.trim(),
         if (profileId != null && profileId.isNotEmpty) 'profile_id': profileId,
         'ocr_engine': ocrEngine,
-        if (ocrConfidence != null) 'ocr_confidence': ocrConfidence,
-        if (platform != null) 'device_platform': platform,
+        'ocr_confidence': ?ocrConfidence,
+        'device_platform': ?platform,
       },
     ) as Map<String, dynamic>;
 

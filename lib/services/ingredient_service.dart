@@ -31,7 +31,7 @@ class IngredientService {
       skipAuth: true,
       queryParameters: {
         'q': query.trim(),
-        if (ingredientType != null) 'ingredient_type': ingredientType,
+        'ingredient_type': ?ingredientType,
         'limit': limit,
       },
     ) as Map<String, dynamic>;

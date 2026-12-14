@@ -400,7 +400,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: ListView.separated(
                     shrinkWrap: true,
                     itemCount: languages.length,
-                    separatorBuilder: (_, __) => Divider(
+                    separatorBuilder: (_, _) => Divider(
                       height: 1,
                       color: isDark
                           ? const Color(0xFF334155)
@@ -656,7 +656,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Switch(
             value: value,
             onChanged: onChanged,
-            activeColor: Colors.white,
+            activeThumbColor: Colors.white,
             activeTrackColor: primaryColor,
             inactiveTrackColor:
                 isDark ? const Color(0xFF334155) : const Color(0xFFE5E7EB),

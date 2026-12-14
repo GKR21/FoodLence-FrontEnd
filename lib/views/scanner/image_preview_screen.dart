@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../config/app_routes.dart';
-import '../../models/scan_model.dart';
 
 class OCRReviewScreen extends StatefulWidget {
   final String? initialText;
