@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:foodlence/config/app_colors.dart';
+import 'package:foodlence/config/app_routes.dart';
 import 'package:foodlence/providers/auth_provider.dart';
 import 'package:foodlence/providers/history_provider.dart';
 import 'package:foodlence/providers/profile_provider.dart';
+import 'package:foodlence/widgets/app_toast.dart';
 import 'package:provider/provider.dart';
 
 const _teal = AppColors.teal;
@@ -51,10 +53,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (email.isEmpty || !email.contains('@')) {
       setState(() => _localError = 'Please enter a valid email address.');
+      AppToast.error('Please enter a valid email address.', context: context);
       return;
     }
     if (password.isEmpty) {
       setState(() => _localError = 'Please enter your password.');
+      AppToast.error('Please enter your password.', context: context);
       return;
     }
     setState(() => _localError = null);
@@ -63,19 +67,63 @@ class _LoginScreenState extends State<LoginScreen> {
     final ok = await auth.login(email: email, password: password);
     if (!mounted) return;
     if (ok) {
+      final userName = auth.user?.name.trim();
+      AppToast.success(
+        userName != null && userName.isNotEmpty
+            ? 'Welcome back, $userName!'
+            : 'Signed in successfully!',
+      );
       await Future.wait([
         context.read<ProfileProvider>().loadProfiles(),
         context.read<HistoryProvider>().loadHistory(),
       ]);
       if (!mounted) return;
       widget.onSignIn?.call();
+    } else {
+      AppToast.error(
+        auth.error ?? 'Sign in failed. Please check your credentials.',
+        context: context,
+      );
+    }
+  }
+
+  Future<void> _handleGoogleSignIn() async {
+    FocusScope.of(context).unfocus();
+    setState(() => _localError = null);
+
+    final auth = context.read<AuthProvider>();
+    final ok = await auth.loginWithGoogle();
+    if (!mounted) return;
+    if (ok) {
+      final userName = auth.user?.name.trim();
+      AppToast.success(
+        userName != null && userName.isNotEmpty
+            ? 'Welcome, $userName!'
+            : 'Signed in with Google!',
+      );
+      await Future.wait([
+        context.read<ProfileProvider>().loadProfiles(),
+        context.read<HistoryProvider>().loadHistory(),
+      ]);
+      if (!mounted) return;
+      widget.onSignIn?.call();
+    } else if (auth.error != null && auth.error!.isNotEmpty) {
+      AppToast.error(auth.error!, context: context);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? const Color(0xFF0F172A) : Colors.white;
+    final surfaceColor = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final primaryText = isDark ? Colors.white : _ink;
+    final secondaryText = isDark ? const Color(0xFF94A3B8) : _gray500;
+    final mutedColor = isDark ? const Color(0xFF64748B) : _gray400;
+    final borderColor = isDark ? const Color(0xFF334155) : _border;
+
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: bgColor,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 40),
@@ -101,10 +149,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Text(
+                  Text(
                     'FoodLense',
                     style: TextStyle(
-                      color: _ink,
+                      color: primaryText,
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
                     ),
@@ -113,56 +161,51 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 32),
 
-              const Text(
+              Text(
                 'Welcome back',
                 style: TextStyle(
-                  color: _ink,
+                  color: primaryText,
                   fontSize: 30,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Sign in to your account',
-                style: TextStyle(color: _gray500, fontSize: 15),
+                style: TextStyle(color: secondaryText, fontSize: 15),
               ),
               const SizedBox(height: 32),
 
               // Google button
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Google OAuth is planned for Phase 2. Please sign in with email & password.',
-                        ),
+              Consumer<AuthProvider>(
+                builder: (context, auth, _) => SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: auth.isLoading ? null : _handleGoogleSignIn,
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: surfaceColor,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      side: BorderSide(color: borderColor),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
                       ),
-                    );
-                  },
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    side: const BorderSide(color: _border),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      foregroundColor: primaryText,
                     ),
-                    foregroundColor: _ink,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: const [
-                      _GoogleG(),
-                      SizedBox(width: 12),
-                      Text(
-                        'Continue with Google',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: _ink,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const _GoogleG(),
+                        const SizedBox(width: 12),
+                        Text(
+                          'Continue with Google',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: primaryText,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -170,20 +213,20 @@ class _LoginScreenState extends State<LoginScreen> {
 
               // Divider
               Row(
-                children: const [
-                  Expanded(child: Divider(color: _border, height: 1)),
+                children: [
+                  Expanded(child: Divider(color: borderColor, height: 1)),
                   Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Text(
                       'or',
                       style: TextStyle(
-                        color: _gray400,
+                        color: mutedColor,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
-                  Expanded(child: Divider(color: _border, height: 1)),
+                  Expanded(child: Divider(color: borderColor, height: 1)),
                 ],
               ),
               const SizedBox(height: 24),
@@ -205,13 +248,24 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   const _Label('Password'),
                   GestureDetector(
-                    onTap: widget.onForgotPassword,
-                    child: const Text(
-                      'Forgot password?',
-                      style: TextStyle(
-                        color: _teal,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      if (widget.onForgotPassword != null) {
+                        widget.onForgotPassword!();
+                      } else {
+                        Navigator.of(context)
+                            .pushNamed(AppRoutes.forgotPassword);
+                      }
+                    },
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                      child: Text(
+                        'Forgot password?',
+                        style: TextStyle(
+                          color: _teal,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
@@ -230,7 +284,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ? Icons.visibility_off_outlined
                         : Icons.visibility_outlined,
                     size: 18,
-                    color: _gray400,
+                    color: mutedColor,
                   ),
                 ),
               ),
@@ -247,23 +301,33 @@ class _LoginScreenState extends State<LoginScreen> {
                           padding: const EdgeInsets.all(12),
                           margin: const EdgeInsets.only(bottom: 16),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFEF2F2),
+                            color: isDark
+                                ? const Color(0xFF450A0A)
+                                : const Color(0xFFFEF2F2),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFFECACA)),
+                            border: Border.all(
+                              color: isDark
+                                  ? const Color(0xFF7F1D1D)
+                                  : const Color(0xFFFECACA),
+                            ),
                           ),
                           child: Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.error_outline,
-                                color: Color(0xFFDC2626),
+                                color: isDark
+                                    ? const Color(0xFFFCA5A5)
+                                    : const Color(0xFFDC2626),
                                 size: 18,
                               ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
                                   err,
-                                  style: const TextStyle(
-                                    color: Color(0xFFB91C1C),
+                                  style: TextStyle(
+                                    color: isDark
+                                        ? const Color(0xFFFCA5A5)
+                                        : const Color(0xFFB91C1C),
                                     fontSize: 13,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -325,9 +389,9 @@ class _LoginScreenState extends State<LoginScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text(
+                  Text(
                     "Don't have an account? ",
-                    style: TextStyle(color: _gray500, fontSize: 14),
+                    style: TextStyle(color: secondaryText, fontSize: 14),
                   ),
                   GestureDetector(
                     onTap: widget.onCreateAccount,
@@ -355,14 +419,17 @@ class _Label extends StatelessWidget {
   const _Label(this.text);
 
   @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: const TextStyle(
-      color: _gray700,
-      fontSize: 13,
-      fontWeight: FontWeight.w600,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Text(
+      text,
+      style: TextStyle(
+        color: isDark ? const Color(0xFFE2E8F0) : _gray700,
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
 }
 
 /// Text field that highlights its border and background on focus.
@@ -404,18 +471,28 @@ class _FieldState extends State<_Field> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final focused = _focus.hasFocus;
+    final fieldFill = focused
+        ? (isDark ? const Color(0xFF1E293B) : Colors.white)
+        : (isDark ? const Color(0xFF1E293B) : _fieldBg);
+    final fieldBorder = focused
+        ? _teal
+        : (isDark ? const Color(0xFF334155) : _border);
+    final iconColor = isDark ? const Color(0xFF94A3B8) : _gray400;
+    final hintColor = isDark ? const Color(0xFF64748B) : _gray400;
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 150),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: focused ? Colors.white : _fieldBg,
+        color: fieldFill,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: focused ? _teal : _border),
+        border: Border.all(color: fieldBorder),
       ),
       child: Row(
         children: [
-          Icon(widget.icon, size: 18, color: _gray400),
+          Icon(widget.icon, size: 18, color: iconColor),
           const SizedBox(width: 12),
           Expanded(
             child: TextField(
@@ -423,12 +500,20 @@ class _FieldState extends State<_Field> {
               focusNode: _focus,
               obscureText: widget.obscure,
               keyboardType: widget.keyboardType,
-              style: const TextStyle(color: _ink, fontSize: 14),
+              cursorColor: _teal,
+              style: TextStyle(
+                color: isDark ? Colors.white : _ink,
+                fontSize: 14,
+              ),
               decoration: InputDecoration(
                 isDense: true,
+                filled: false,
+                contentPadding: EdgeInsets.zero,
                 border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
                 hintText: widget.hint,
-                hintStyle: const TextStyle(color: _gray400),
+                hintStyle: TextStyle(color: hintColor),
               ),
             ),
           ),

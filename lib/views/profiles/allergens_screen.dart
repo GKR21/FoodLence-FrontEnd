@@ -3,6 +3,7 @@ import 'package:foodlence/config/app_colors.dart';
 import 'package:foodlence/models/allergen_model.dart';
 import 'package:foodlence/models/profile_model.dart';
 import 'package:foodlence/providers/profile_provider.dart';
+import 'package:foodlence/widgets/app_toast.dart';
 import 'package:provider/provider.dart';
 
 /// Live Allergen & Severity management screen synced with PATCH /api/v1/profiles/{id}.
@@ -39,16 +40,78 @@ class _AllergensScreenState extends State<AllergensScreen> {
 
   Future<void> _saveAllergens(
     ProfileProvider provider,
-    List<ProfileAllergenItem> updated,
-  ) async {
+    List<ProfileAllergenItem> updated, {
+    String? successMessage,
+  }) async {
     final payload = updated.map((e) => e.toInputJson()).toList();
     final res = await provider.updateActiveProfileAllergens(payload);
     if (!mounted) return;
     if (res == null && provider.error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(provider.error!)),
-      );
+      AppToast.error(provider.error!, context: context);
+    } else if (res != null && successMessage != null) {
+      AppToast.success(successMessage, context: context);
     }
+  }
+
+  Future<void> _confirmDeleteAllergen(
+    BuildContext context,
+    ProfileProvider provider,
+    List<ProfileAllergenItem> allergens,
+    ProfileAllergenItem item,
+  ) async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final profileName = provider.activeProfile?.profileName ?? 'this profile';
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          'Remove Allergen?',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: isDark ? Colors.white : const Color(0xFF111827),
+          ),
+        ),
+        content: Text(
+          'Are you sure you want to remove "${item.name}" from $profileName?',
+          style: TextStyle(
+            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF4B5563),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: isDark ? Colors.white70 : const Color(0xFF6B7280),
+              ),
+            ),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    final updated = allergens.where((a) => a.code != item.code).toList();
+    await _saveAllergens(
+      provider,
+      updated,
+      successMessage: '${item.name} removed from allergens.',
+    );
   }
 
   void _showAddAllergenSheet(BuildContext context, ProfileProvider provider) {
@@ -62,8 +125,9 @@ class _AllergensScreenState extends State<AllergensScreen> {
         .toList();
 
     if (available.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('All supported allergen groups are already added.')),
+      AppToast.info(
+        'All supported allergen groups are already added.',
+        context: context,
       );
       return;
     }
@@ -147,7 +211,11 @@ class _AllergensScreenState extends State<AllergensScreen> {
                           severity: severity,
                         ),
                       ];
-                      await _saveAllergens(provider, next);
+                      await _saveAllergens(
+                        provider,
+                        next,
+                        successMessage: '${selected.label} added to allergens.',
+                      );
                     },
                     child: const Text('Save Allergen'),
                   ),
@@ -279,7 +347,12 @@ class _AllergensScreenState extends State<AllergensScreen> {
                                     severity: newSeverity,
                                   );
                                 }).toList();
-                                await _saveAllergens(provider, updated);
+                                await _saveAllergens(
+                                  provider,
+                                  updated,
+                                  successMessage:
+                                      '${item.name} severity updated to ${newSeverity[0].toUpperCase()}${newSeverity.substring(1)}.',
+                                );
                               },
                               itemBuilder: (_) => const [
                                 PopupMenuItem(value: 'mild', child: Text('Mild')),
@@ -289,16 +362,17 @@ class _AllergensScreenState extends State<AllergensScreen> {
                               child: const Icon(Icons.tune_rounded, size: 20),
                             ),
                             IconButton(
+                              tooltip: 'Delete allergen',
                               icon: const Icon(
                                 Icons.delete_outline,
                                 color: Color(0xFFDC2626),
                               ),
-                              onPressed: () async {
-                                final updated = allergens
-                                    .where((a) => a.code != item.code)
-                                    .toList();
-                                await _saveAllergens(provider, updated);
-                              },
+                              onPressed: () => _confirmDeleteAllergen(
+                                context,
+                                provider,
+                                allergens,
+                                item,
+                              ),
                             ),
                           ],
                         ),

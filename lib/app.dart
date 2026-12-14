@@ -6,6 +6,7 @@ import 'package:foodlence/providers/auth_provider.dart';
 import 'package:foodlence/providers/history_provider.dart';
 import 'package:foodlence/providers/profile_provider.dart';
 import 'package:foodlence/providers/scan_provider.dart';
+import 'package:foodlence/widgets/app_toast.dart';
 import 'package:provider/provider.dart';
 
 /// Root application widget configuring providers, theme, and routing.
@@ -25,6 +26,7 @@ class FoodLenceApp extends StatelessWidget {
         valueListenable: AppTheme.themeModeNotifier,
         builder: (context, themeMode, child) {
           return MaterialApp(
+            navigatorKey: AppToast.navigatorKey,
             title: AppConstants.appName,
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightTheme,
