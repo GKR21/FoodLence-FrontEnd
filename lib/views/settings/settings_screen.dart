@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../config/app_routes.dart';
 import '../../config/app_theme.dart';
+import '../../providers/auth_provider.dart';
+import '../../services/api_service.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -29,6 +32,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } else {
       appearance = "System Default";
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<AuthProvider>().refreshBackendHealth();
+      }
+    });
+  }
+
+  void _showEditServerUrlDialog(bool isDark) {
+    final ctrl = TextEditingController(text: ApiService.instance.baseUrl);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Backend API URL'),
+        content: TextField(
+          controller: ctrl,
+          decoration: const InputDecoration(
+            hintText: 'http://10.0.2.2:8000',
+            helperText: 'Use 10.0.2.2 for Android Emulator or LAN IP for physical phone',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              await ApiService.instance.setBaseUrl(ctrl.text);
+              if (ctx.mounted) Navigator.of(ctx).pop();
+              if (mounted) {
+                await context.read<AuthProvider>().refreshBackendHealth();
+              }
+            },
+            child: const Text('Save & Test'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -92,6 +133,65 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
                 child: Column(
                   children: [
+                    // Viva Bonus #4: Live Backend & DevOps Diagnostics
+                    _sectionTitle("Backend & Diagnostics", isDark: isDark),
+                    Consumer<AuthProvider>(
+                      builder: (context, auth, _) {
+                        final health = auth.backendHealth;
+                        final online = health?.isOnline == true;
+                        return _settingsCard([
+                          ListTile(
+                            leading: Icon(
+                              online ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
+                              color: online ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+                            ),
+                            title: Text(
+                              online ? 'API Ready (PostgreSQL Connected)' : 'API Offline',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: isDark ? Colors.white : const Color(0xFF111827),
+                              ),
+                            ),
+                            subtitle: Text(
+                              online
+                                  ? 'Engine: ${health!.engineMode} · DB: ${health.dbLatencyMs?.round() ?? 0} ms · '
+                                      '${health.ingredientsCount ?? 0} ingredients · ${health.allergensCount ?? 0} allergens'
+                                  : (health?.errorMessage ?? 'Tap refresh to test connection'),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF6B7280),
+                              ),
+                            ),
+                            trailing: IconButton(
+                              icon: const Icon(Icons.refresh_rounded, color: primaryColor),
+                              onPressed: () => auth.refreshBackendHealth(),
+                            ),
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.dns_outlined, color: primaryColor),
+                            title: Text(
+                              'Server Endpoint',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: isDark ? Colors.white : const Color(0xFF111827),
+                              ),
+                            ),
+                            subtitle: Text(
+                              ApiService.instance.baseUrl,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF6B7280),
+                              ),
+                            ),
+                            trailing: const Icon(Icons.edit_outlined, size: 18),
+                            onTap: () => _showEditServerUrlDialog(isDark),
+                          ),
+                        ], isDark: isDark);
+                      },
+                    ),
+
+                    const SizedBox(height: 16),
+
                     // Language
                     _sectionTitle("Language", isDark: isDark),
                     _settingsCard([

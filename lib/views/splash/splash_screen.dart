@@ -2,9 +2,13 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import '../../config/app_colors.dart';
 import '../../config/app_constants.dart';
 import '../../config/app_routes.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/history_provider.dart';
+import '../../providers/profile_provider.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -44,9 +48,26 @@ class _SplashScreenState extends State<SplashScreen>
     _timer = Timer(AppConstants.splashDuration, _goNext);
   }
 
-  void _goNext() {
+  Future<void> _goNext() async {
     if (_navigated || !mounted) return;
     _navigated = true;
+
+    try {
+      final auth = context.read<AuthProvider>();
+      final isLoggedIn = await auth.restoreSession();
+      if (!mounted) return;
+      if (isLoggedIn) {
+        final profiles = context.read<ProfileProvider>();
+        final history = context.read<HistoryProvider>();
+        unawaited(profiles.loadProfiles());
+        unawaited(history.loadHistory());
+        Navigator.of(context).pushReplacementNamed(AppRoutes.home);
+        return;
+      }
+    } catch (_) {
+      // Fallback to onboarding if providers aren't mounted in isolated tests.
+    }
+    if (!mounted) return;
     Navigator.of(context).pushReplacementNamed(AppRoutes.onboarding);
   }
 

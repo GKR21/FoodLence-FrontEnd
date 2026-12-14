@@ -2,10 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:foodlence/config/app_colors.dart';
 import 'package:foodlence/config/app_routes.dart';
 import 'package:foodlence/models/scan_model.dart';
+import 'package:foodlence/models/scan_result_model.dart';
+import 'package:foodlence/providers/auth_provider.dart';
+import 'package:foodlence/providers/history_provider.dart';
+import 'package:foodlence/providers/profile_provider.dart';
 import 'package:foodlence/widgets/dashboard/quick_action_card.dart';
 import 'package:foodlence/widgets/dashboard/safety_summary_card.dart';
+import 'package:provider/provider.dart';
 
-/// Main Dashboard and Home screen matching the FoodLense UI design.
+/// Main Dashboard and Home screen connected to live FoodLence backend APIs.
 class HomeScreen extends StatefulWidget {
   final VoidCallback? onOpenScanner;
   final VoidCallback? onOpenHistory;
@@ -23,95 +28,87 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  bool _isAnalyzing = false;
-  ScanItem? _simulatedResult;
-
-  void _runScanSimulation({required bool isSafe}) {
-    setState(() {
-      _isAnalyzing = true;
-      _simulatedResult = null;
-    });
-
-    Future.delayed(const Duration(milliseconds: 900), () {
-      if (!mounted) return;
-      setState(() {
-        _isAnalyzing = false;
-        _simulatedResult = isSafe
-            ? const ScanItem(
-                name: 'Organic Almond Granola Bar',
-                date: 'Just now',
-                verdict: Verdict.safe,
-                img:
-                    'https://images.unsplash.com/photo-1571748982800-fa51082c2224?w=80&h=80&fit=crop&auto=format',
-              )
-            : const ScanItem(
-                name: 'Chocolate Chip Cookies (Contains Peanuts)',
-                date: 'Just now',
-                verdict: Verdict.unsafe,
-                img:
-                    'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?w=80&h=80&fit=crop&auto=format',
-              );
-      });
-    });
+  Future<void> _refreshDashboard() async {
+    final auth = context.read<AuthProvider>();
+    final profiles = context.read<ProfileProvider>();
+    final history = context.read<HistoryProvider>();
+    await Future.wait([
+      auth.refreshBackendHealth(),
+      if (auth.isAuthenticated) profiles.loadProfiles(),
+      if (auth.isAuthenticated) history.loadHistory(),
+    ]);
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final auth = context.watch<AuthProvider>();
+    final profileProvider = context.watch<ProfileProvider>();
+    final historyProvider = context.watch<HistoryProvider>();
 
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.white,
       body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics(),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildTopHeader(context, isDark),
-              const SizedBox(height: 20),
-              SafetySummaryCard(
-                onScanNow: () {
-                  if (widget.onOpenScanner != null) {
-                    widget.onOpenScanner!();
-                  } else {
-                    _runScanSimulation(isSafe: false);
-                  }
-                },
-                onUploadImage: () {
-                  Navigator.of(context).pushNamed(AppRoutes.processing);
-                },
-              ),
-              const SizedBox(height: 24),
-              _buildQuickActions(context, isDark),
-              const SizedBox(height: 24),
-              if (_isAnalyzing)
-                _buildAnalysisLoading()
-              else if (_simulatedResult != null) ...[
-                _buildSimulationResultCard(_simulatedResult!),
+        child: RefreshIndicator(
+          color: AppColors.teal,
+          onRefresh: _refreshDashboard,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildTopHeader(context, isDark, auth, profileProvider),
                 const SizedBox(height: 20),
+                SafetySummaryCard(
+                  onScanNow: () {
+                    if (widget.onOpenScanner != null) {
+                      widget.onOpenScanner!();
+                    } else {
+                      Navigator.of(context).pushNamed(AppRoutes.manualInput);
+                    }
+                  },
+                  onUploadImage: () {
+                    Navigator.of(context).pushNamed(AppRoutes.manualInput);
+                  },
+                ),
+                const SizedBox(height: 22),
+                _buildQuickActions(context, isDark),
+                const SizedBox(height: 22),
+                _buildSafetyStatsStrip(historyProvider.stats, isDark),
+                const SizedBox(height: 22),
+                _buildRecentScansSection(context, historyProvider, isDark),
+                const SizedBox(height: 16),
+                _buildBackendStatusBanner(context, auth.backendHealth, isDark),
+                const SizedBox(height: 80),
               ],
-              _buildRecentScansSection(context, isDark),
-              const SizedBox(height: 16),
-              _buildOfflineBanner(isDark),
-              const SizedBox(height: 80),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  // Top Header with greeting, name, active profile and right side action buttons
-  Widget _buildTopHeader(BuildContext context, bool isDark) {
+  Widget _buildTopHeader(
+    BuildContext context,
+    bool isDark,
+    AuthProvider auth,
+    ProfileProvider profileProvider,
+  ) {
     final hour = TimeOfDay.now().hour;
     final greeting = hour < 12
         ? 'Good morning'
         : hour < 17
-        ? 'Good afternoon'
-        : 'Good evening';
+            ? 'Good afternoon'
+            : 'Good evening';
+
+    final userFirstName = auth.user?.firstName ?? 'Guest';
+    final userInitial = auth.user?.initial ?? '?';
+    final activeProfileName =
+        profileProvider.activeProfile?.profileName ?? userFirstName;
+    final allergenCount = profileProvider.allergenCount;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -132,7 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 2),
               Text(
-                'Heshan',
+                userFirstName,
                 style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.bold,
@@ -151,10 +148,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         ? const Color(0xFF94A3B8)
                         : const Color(0xFF9CA3AF),
                   ),
-                  children: const [
+                  children: [
                     TextSpan(
-                      text: 'Heshan',
-                      style: TextStyle(
+                      text: '$activeProfileName ($allergenCount allergens)',
+                      style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: Color(0xFF16A085),
@@ -169,65 +166,49 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(width: 8),
         Row(
           children: [
-            Semantics(
-              button: true,
-              label: 'Notifications',
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: isDark
+                    ? const Color(0xFF1E293B)
+                    : const Color(0xFFF3F4F6),
+                shape: BoxShape.circle,
+              ),
+              child: IconButton(
+                tooltip: 'Refresh',
+                icon: Icon(
+                  Icons.refresh_rounded,
+                  color: isDark ? Colors.white : const Color(0xFF374151),
+                  size: 20,
+                ),
+                onPressed: _refreshDashboard,
+              ),
+            ),
+            const SizedBox(width: 10),
+            InkWell(
+              onTap: () {
+                if (widget.onOpenProfile != null) {
+                  widget.onOpenProfile!();
+                } else {
+                  Navigator.of(context).pushNamed(AppRoutes.profiles);
+                }
+              },
+              borderRadius: BorderRadius.circular(22),
               child: Container(
                 width: 44,
                 height: 44,
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF1E293B)
-                      : const Color(0xFFF3F4F6),
+                decoration: const BoxDecoration(
+                  color: Color(0xFF16A085),
                   shape: BoxShape.circle,
                 ),
-                child: IconButton(
-                  tooltip: 'Notifications',
-                  icon: Icon(
-                    Icons.notifications_none,
-                    color: isDark ? Colors.white : const Color(0xFF374151),
-                    size: 22,
-                  ),
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('No new allergen alert notifications.'),
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            // User Avatar circle 'H'
-            Semantics(
-              button: true,
-              label: 'Open profile',
-              child: InkWell(
-                onTap: () {
-                  if (widget.onOpenProfile != null) {
-                    widget.onOpenProfile!();
-                  } else {
-                    Navigator.of(context).pushNamed(AppRoutes.profiles);
-                  }
-                },
-                borderRadius: BorderRadius.circular(22),
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF16A085),
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: const Text(
-                    'H',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+                alignment: Alignment.center,
+                child: Text(
+                  userInitial,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
@@ -238,7 +219,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Quick actions for allergens, ingredient search, scan history, and settings.
   Widget _buildQuickActions(BuildContext context, bool isDark) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -269,9 +249,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               title: 'My Allergens',
-              onTap: () {
-                Navigator.of(context).pushNamed(AppRoutes.allergens);
-              },
+              onTap: () => Navigator.of(context).pushNamed(AppRoutes.allergens),
             ),
             const SizedBox(width: 10),
             QuickActionCard(
@@ -325,15 +303,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Icon(
-                  Icons.style_outlined,
+                  Icons.settings_outlined,
                   color: Color(0xFF10B981),
                   size: 20,
                 ),
               ),
               title: 'Settings',
-              onTap: () {
-                Navigator.of(context).pushNamed(AppRoutes.settings);
-              },
+              onTap: () => Navigator.of(context).pushNamed(AppRoutes.settings),
             ),
           ],
         ),
@@ -341,9 +317,107 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Recent Scans Section with "See all" header
-  Widget _buildRecentScansSection(BuildContext context, bool isDark) {
-    final recentItems = kHistory.take(3).toList();
+  /// Viva Bonus #3: Personal Safety Insights powered by GET /api/v1/history/stats.
+  Widget _buildSafetyStatsStrip(HistoryStatsModel stats, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? const Color(0xFF334155) : const Color(0xFFE5E7EB),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Safety Insights',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? Colors.white : const Color(0xFF111827),
+                ),
+              ),
+              Text(
+                '${stats.totalScans} total scans',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: isDark
+                      ? const Color(0xFF94A3B8)
+                      : const Color(0xFF6B7280),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              _statPill('Safe', stats.safeCount, AppColors.safeText, AppColors.safeBg),
+              const SizedBox(width: 8),
+              _statPill('Caution', stats.cautionCount, AppColors.cautionText, AppColors.cautionBg),
+              const SizedBox(width: 8),
+              _statPill('Unsafe', stats.unsafeCount, AppColors.unsafeText, AppColors.unsafeBg),
+            ],
+          ),
+          if (stats.topTriggeredAllergens.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              'Most triggered: ${stats.topTriggeredAllergens.take(3).map((e) => '${e.name} (${e.count})').join(' · ')}',
+              style: TextStyle(
+                fontSize: 12,
+                color: isDark
+                    ? const Color(0xFFCBD5E1)
+                    : const Color(0xFF4B5563),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _statPill(String label, int count, Color textColor, Color bgColor) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(
+          children: [
+            Text(
+              '$count',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: textColor,
+              ),
+            ),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: textColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRecentScansSection(
+    BuildContext context,
+    HistoryProvider history,
+    bool isDark,
+  ) {
+    final recentItems = history.items.take(3).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -382,35 +456,77 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         const SizedBox(height: 12),
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: recentItems.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (context, index) {
-            final item = recentItems[index];
-            return _buildRecentScanTile(context, item, isDark);
-          },
-        ),
+        if (history.isLoading && recentItems.isEmpty)
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: CircularProgressIndicator(color: AppColors.teal),
+            ),
+          )
+        else if (recentItems.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isDark ? const Color(0xFF334155) : const Color(0xFFE5E7EB),
+              ),
+            ),
+            child: Column(
+              children: [
+                Icon(
+                  Icons.document_scanner_outlined,
+                  size: 32,
+                  color: isDark ? const Color(0xFF64748B) : const Color(0xFF9CA3AF),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'No scans yet',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : const Color(0xFF111827),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Paste or scan a food ingredient label to get an instant personalized safety verdict.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF6B7280),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: recentItems.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            itemBuilder: (context, index) =>
+                _buildRecentScanTile(context, recentItems[index], isDark),
+          ),
       ],
     );
   }
 
-  // Individual recent scan card matching screenshot
   Widget _buildRecentScanTile(
     BuildContext context,
     ScanItem item,
     bool isDark,
   ) {
     return InkWell(
-      onTap: () {
-        Navigator.of(
-          context,
-        ).pushNamed(AppRoutes.historyDetail, arguments: item);
-      },
+      onTap: () => Navigator.of(context).pushNamed(
+        AppRoutes.historyDetail,
+        arguments: item,
+      ),
       borderRadius: BorderRadius.circular(16),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF1E293B) : Colors.white,
           borderRadius: BorderRadius.circular(16),
@@ -420,52 +536,41 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         child: Row(
           children: [
-            // Food image thumbnail
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.network(
-                item.img,
-                width: 48,
-                height: 48,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF334155)
-                        : const Color(0xFFF3F4F6),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    Icons.fastfood_outlined,
-                    color: isDark
-                        ? const Color(0xFF94A3B8)
-                        : const Color(0xFF9CA3AF),
-                    size: 24,
-                  ),
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: item.verdict.bg,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                item.verdict.icon,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: item.verdict.color,
                 ),
               ),
             ),
-            const SizedBox(width: 14),
-            // Title & Date
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     item.name,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : const Color(0xFF111827),
-                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                      color: isDark ? Colors.white : const Color(0xFF111827),
+                    ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Text(
-                    item.date,
+                    '${item.date} · ${item.ingredientCount} ingredients',
                     style: TextStyle(
                       fontSize: 12,
                       color: isDark
@@ -477,171 +582,84 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const SizedBox(width: 8),
-            // Status Badge (Safe, Caution, Unsafe)
-            _buildVerdictBadge(item.verdict),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: item.verdict.bg,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                item.verdict.label,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.bold,
+                  color: item.verdict.color,
+                ),
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  // Verdict status badge pill matching screenshots
-  Widget _buildVerdictBadge(Verdict verdict) {
-    final (String label, Color bg, Color fg) = switch (verdict) {
-      Verdict.safe => (
-        '✓ Safe',
-        const Color(0xFFDCFCE7),
-        const Color(0xFF16A34A),
-      ),
-      Verdict.caution => (
-        '⚠️ Caution',
-        const Color(0xFFFEF3C7),
-        const Color(0xFFD97706),
-      ),
-      Verdict.unsafe => (
-        '✕ Unsafe',
-        const Color(0xFFFEE2E2),
-        const Color(0xFFDC2626),
-      ),
-    };
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: fg),
-      ),
-    );
-  }
-
-  // Offline mode alert banner from Screenshot 2
-  Widget _buildOfflineBanner(bool isDark) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : const Color(0xFFFFF7ED),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark
-              ? const Color(0xFFEA580C).withValues(alpha: 0.3)
-              : const Color(0xFFFFEDD5),
+  Widget _buildBackendStatusBanner(
+    BuildContext context,
+    BackendHealthModel? health,
+    bool isDark,
+  ) {
+    final isOnline = health?.isOnline == true;
+    return InkWell(
+      onTap: () => Navigator.of(context).pushNamed(AppRoutes.settings),
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: isOnline
+              ? (isDark ? const Color(0xFF064E3B).withValues(alpha: 0.35) : const Color(0xFFECFDF5))
+              : (isDark ? const Color(0xFF78350F).withValues(alpha: 0.35) : const Color(0xFFFFFBEB)),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isOnline
+                ? const Color(0xFF10B981).withValues(alpha: 0.4)
+                : const Color(0xFFF59E0B).withValues(alpha: 0.5),
+          ),
         ),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.wifi_off_rounded,
-            color: Color(0xFFEA580C),
-            size: 20,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Offline mode — analysis requires internet',
-              style: TextStyle(
-                color: isDark
-                    ? const Color(0xFFFDBA74)
-                    : const Color(0xFF9A3412),
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAnalysisLoading() {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 20),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF0FDF4),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.teal.withValues(alpha: 0.3)),
-      ),
-      child: const Center(
-        child: Column(
+        child: Row(
           children: [
-            CircularProgressIndicator(color: AppColors.teal),
-            SizedBox(height: 12),
-            Text(
-              'Analyzing food label with AI & OCR...',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF111827),
+            Icon(
+              isOnline ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
+              size: 18,
+              color: isOnline ? const Color(0xFF059669) : const Color(0xFFD97706),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                isOnline
+                    ? 'Connected · ${health?.ingredientsCount ?? 0} KB ingredients · '
+                        '${health?.dbLatencyMs?.round() ?? 0} ms DB'
+                    : 'Backend API offline — tap to inspect connection in Settings',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: isOnline
+                      ? (isDark ? const Color(0xFF6EE7B7) : const Color(0xFF065F46))
+                      : (isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E)),
+                ),
               ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: isOnline ? const Color(0xFF059669) : const Color(0xFFD97706),
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildSimulationResultCard(ScanItem item) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: item.verdict == Verdict.safe
-            ? const Color(0xFFDCFCE7)
-            : const Color(0xFFFEE2E2),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: item.verdict == Verdict.safe
-              ? const Color(0xFF86EFAC)
-              : const Color(0xFFFCA5A5),
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            item.verdict == Verdict.safe
-                ? Icons.check_circle_outline
-                : Icons.warning_amber_rounded,
-            color: item.verdict == Verdict.safe
-                ? const Color(0xFF16A34A)
-                : const Color(0xFFDC2626),
-            size: 28,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.verdict == Verdict.safe
-                      ? 'PRODUCT APPEARS SAFE'
-                      : 'ALLERGEN WARNING DETECTED',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: item.verdict == Verdict.safe
-                        ? const Color(0xFF15803D)
-                        : const Color(0xFFB91C1C),
-                  ),
-                ),
-                Text(
-                  item.name,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF374151),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
 }
 
-/// Backwards compatibility alias for the dashboard screen.
+/// Compatibility alias matching the 65-file architecture naming.
 typedef DashboardScreen = HomeScreen;

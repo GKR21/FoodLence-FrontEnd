@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:foodlence/config/app_routes.dart';
 import 'package:foodlence/models/ingredient_model.dart';
 import 'package:foodlence/services/ingredient_service.dart';
 
@@ -14,6 +15,8 @@ class _IngredientSearchScreenState extends State<IngredientSearchScreen> {
   final _ingredientService = IngredientService();
   List<IngredientModel> _results = [];
   bool _hasSearched = false;
+  bool _isLoading = false;
+  bool _fromLiveApi = false;
 
   @override
   void dispose() {
@@ -21,17 +24,52 @@ class _IngredientSearchScreenState extends State<IngredientSearchScreen> {
     super.dispose();
   }
 
-  void _search([String? query]) {
+  Future<void> _search([String? query]) async {
     if (query != null) {
       _queryController.text = query;
     }
+    final text = _queryController.text.trim();
+    FocusScope.of(context).unfocus();
 
-    final results = _ingredientService.parse(_queryController.text);
+    if (text.isEmpty) {
+      setState(() {
+        _results = [];
+        _hasSearched = true;
+        _isLoading = false;
+      });
+      return;
+    }
+
     setState(() {
-      _results = results;
+      _isLoading = true;
       _hasSearched = true;
     });
-    FocusScope.of(context).unfocus();
+
+    try {
+      final isMulti = text.contains(',') || text.contains(';');
+      final List<IngredientModel> liveResults;
+      if (isMulti) {
+        final parsed = await _ingredientService.parseLive(text);
+        liveResults = parsed.ingredients;
+      } else {
+        liveResults = await _ingredientService.searchLive(text, limit: 20);
+      }
+      if (!mounted) return;
+      setState(() {
+        _results = liveResults;
+        _fromLiveApi = true;
+        _isLoading = false;
+      });
+    } catch (_) {
+      // Graceful offline fallback so search remains usable even without server connectivity.
+      final fallback = _ingredientService.parse(text);
+      if (!mounted) return;
+      setState(() {
+        _results = fallback;
+        _fromLiveApi = false;
+        _isLoading = false;
+      });
+    }
   }
 
   void _clearSearch() {
@@ -39,6 +77,7 @@ class _IngredientSearchScreenState extends State<IngredientSearchScreen> {
     setState(() {
       _results = [];
       _hasSearched = false;
+      _fromLiveApi = false;
     });
   }
 
@@ -127,22 +166,46 @@ class _IngredientSearchScreenState extends State<IngredientSearchScreen> {
                     ],
                   ),
                   const SizedBox(height: 28),
-                  if (!_hasSearched)
+                  if (_isLoading)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: CircularProgressIndicator(),
+                      ),
+                    )
+                  else if (!_hasSearched)
                     _SearchPrompt(color: colorScheme.onSurfaceVariant)
                   else if (_results.isEmpty)
                     _EmptyResults(color: colorScheme.onSurfaceVariant)
                   else ...[
-                    Text(
-                      '${_results.length} ${_results.length == 1 ? 'ingredient' : 'ingredients'} found',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '${_results.length} ${_results.length == 1 ? 'ingredient' : 'ingredients'} found',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (_fromLiveApi)
+                          Chip(
+                            visualDensity: VisualDensity.compact,
+                            label: const Text('Live KB', style: TextStyle(fontSize: 11)),
+                          ),
+                      ],
                     ),
                     const SizedBox(height: 12),
                     for (final ingredient in _results)
-                      _IngredientResultCard(
-                        ingredient: ingredient,
-                        info: _ingredientService.infoFor(ingredient),
+                      InkWell(
+                        onTap: () => Navigator.of(context).pushNamed(
+                          AppRoutes.ingredientDetail,
+                          arguments: ingredient.slug ?? ingredient.name,
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        child: _IngredientResultCard(
+                          ingredient: ingredient,
+                          info: _ingredientService.infoFor(ingredient),
+                        ),
                       ),
                     const SizedBox(height: 8),
                     Text(

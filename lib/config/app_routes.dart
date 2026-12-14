@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:foodlence/models/scan_model.dart';
+import 'package:foodlence/models/scan_result_model.dart';
 import 'package:foodlence/views/auth/login_screen.dart';
 import 'package:foodlence/views/auth/register_screen.dart';
 import 'package:foodlence/views/disclaimer/disclaimer_screen.dart';
 import 'package:foodlence/views/history/history_detail_screen.dart';
 import 'package:foodlence/views/history/history_screen.dart';
 import 'package:foodlence/views/onboarding/onboarding_screen.dart';
+import 'package:foodlence/views/profiles/add_profile_screen.dart';
 import 'package:foodlence/views/profiles/allergens_screen.dart';
 import 'package:foodlence/views/profiles/profile_screen.dart';
 import 'package:foodlence/views/results/scan_result_screen.dart';
-import 'package:foodlence/views/search/ingredient_search_screen.dart';
 import 'package:foodlence/views/scanner/image_preview_screen.dart';
 import 'package:foodlence/views/scanner/manual_input_screen.dart';
 import 'package:foodlence/views/scanner/scanner_screen.dart';
 import 'package:foodlence/views/scanner/scanning_screen.dart';
 import 'package:foodlence/views/search/ingredient_detail_screen.dart';
+import 'package:foodlence/views/search/ingredient_search_screen.dart';
 import 'package:foodlence/views/settings/settings_screen.dart';
 import 'package:foodlence/views/splash/splash_screen.dart';
 import 'package:foodlence/widgets/navigation/bottom_navigation_bar.dart';
@@ -32,6 +34,7 @@ class AppRoutes {
   static const String dashboard = '/dashboard';
   static const String profiles = '/profiles';
   static const String profile = '/profile';
+  static const String addProfile = '/add-profile';
   static const String allergens = '/allergens';
   static const String search = '/search';
   static const String scanner = '/scanner';
@@ -88,22 +91,37 @@ class AppRoutes {
           settings: routeSettings,
           builder: (context) => ManualInputScreen(
             onBack: () => Navigator.of(context).maybePop(),
-            onAnalyse: (_) =>
-                Navigator.of(context).pushReplacementNamed(processing),
+            onAnalyse: (rawText) => Navigator.of(context).pushReplacementNamed(
+              processing,
+              arguments: {
+                'rawOcrText': rawText,
+                'ocrEngine': 'manual_entry',
+                'productName': 'Manual Ingredient Check',
+              },
+            ),
           ),
         );
       case processing:
       case scanning:
+        final args = routeSettings.arguments is Map<String, dynamic>
+            ? routeSettings.arguments as Map<String, dynamic>
+            : null;
         return MaterialPageRoute(
           settings: routeSettings,
           builder: (context) => ProcessingScreen(
+            rawOcrText: args?['rawOcrText'] as String?,
+            productName: args?['productName'] as String?,
+            ocrEngine: (args?['ocrEngine'] as String?) ?? 'manual_entry',
             go: (target, {data}) {
               if (target == 'ocr-review') {
-                Navigator.of(context).pushReplacementNamed(ocrReview);
+                Navigator.of(context).pushReplacementNamed(
+                  ocrReview,
+                  arguments: data,
+                );
               } else if (target == 'result') {
                 Navigator.of(context).pushReplacementNamed(
                   result,
-                  arguments: data?['resultType'] ?? 'unsafe',
+                  arguments: data?['analysis'] ?? data?['resultType'] ?? 'caution',
                 );
               } else if (target == 'home') {
                 Navigator.of(context).pushReplacementNamed(home);
@@ -113,16 +131,25 @@ class AppRoutes {
         );
       case ocrReview:
       case imagePreview:
+        final args = routeSettings.arguments is Map<String, dynamic>
+            ? routeSettings.arguments as Map<String, dynamic>
+            : null;
         return MaterialPageRoute(
           settings: routeSettings,
           builder: (context) => OCRReviewScreen(
+            initialText: args?['rawOcrText'] as String?,
             go: (target, data) {
-              if (target == "scanner") {
+              if (target == 'scanner') {
                 Navigator.of(context).pushReplacementNamed(home);
-              } else if (target == "result") {
+              } else if (target == 'processing') {
+                Navigator.of(context).pushReplacementNamed(
+                  processing,
+                  arguments: data,
+                );
+              } else if (target == 'result') {
                 Navigator.of(context).pushReplacementNamed(
                   result,
-                  arguments: data?["resultType"] ?? "unsafe",
+                  arguments: data?['analysis'] ?? data?['resultType'] ?? 'caution',
                 );
               } else {
                 Navigator.of(context).maybePop();
@@ -132,46 +159,59 @@ class AppRoutes {
         );
       case result:
       case scanResult:
-        final resType = routeSettings.arguments is String
-            ? routeSettings.arguments as String
-            : (routeSettings.arguments is Map &&
-                    (routeSettings.arguments as Map).containsKey('resultType')
-                ? (routeSettings.arguments as Map)['resultType'] as String
-                : 'unsafe');
+        AnalysisResultModel? analysis;
+        String resType = 'caution';
+        if (routeSettings.arguments is AnalysisResultModel) {
+          analysis = routeSettings.arguments as AnalysisResultModel;
+          resType = analysis.verdict.name;
+        } else if (routeSettings.arguments is String) {
+          resType = routeSettings.arguments as String;
+        } else if (routeSettings.arguments is Map) {
+          final map = routeSettings.arguments as Map;
+          if (map['analysis'] is AnalysisResultModel) {
+            analysis = map['analysis'] as AnalysisResultModel;
+            resType = analysis.verdict.name;
+          } else if (map['resultType'] is String) {
+            resType = map['resultType'] as String;
+          }
+        }
         return MaterialPageRoute(
           settings: routeSettings,
           builder: (context) => ResultScreen(
             resultType: resType,
+            analysis: analysis,
             onHome: () => Navigator.of(context).pushNamedAndRemoveUntil(
               home,
               (route) => false,
             ),
             onScanner: () => Navigator.of(context).pushReplacementNamed(home),
             onHistory: () => Navigator.of(context).pushNamed(history),
-            onIngredientDetail: (name) => Navigator.of(context).pushNamed(
+            onIngredientDetail: (nameOrSlug) => Navigator.of(context).pushNamed(
               ingredientDetail,
-              arguments: name,
+              arguments: nameOrSlug,
             ),
           ),
         );
       case ingredientDetail:
-        final ingredientName = routeSettings.arguments is String
+        final ingredientIdentifier = routeSettings.arguments is String
             ? routeSettings.arguments as String
-            : 'Casein';
+            : 'casein';
         return MaterialPageRoute(
           settings: routeSettings,
           builder: (context) => IngredientDetailScreen(
-            ingredientName: ingredientName,
+            ingredientName: ingredientIdentifier,
           ),
         );
       case login:
         return MaterialPageRoute(
           settings: routeSettings,
           builder: (context) => LoginScreen(
-            onSignIn: () => Navigator.of(context).pushReplacementNamed(home),
+            onSignIn: () => Navigator.of(context).pushNamedAndRemoveUntil(
+              home,
+              (route) => false,
+            ),
             onCreateAccount: () => Navigator.of(context).pushNamed(register),
-            onGoogleSignIn: () =>
-                Navigator.of(context).pushReplacementNamed(home),
+            onGoogleSignIn: () {},
           ),
         );
       case register:
@@ -179,8 +219,10 @@ class AppRoutes {
           settings: routeSettings,
           builder: (context) => RegisterScreen(
             onGoToLogin: () => Navigator.of(context).pop(),
-            onCreateAccount: () =>
-                Navigator.of(context).pushReplacementNamed(home),
+            onCreateAccount: () => Navigator.of(context).pushNamedAndRemoveUntil(
+              home,
+              (route) => false,
+            ),
           ),
         );
       case profiles:
@@ -188,6 +230,11 @@ class AppRoutes {
         return MaterialPageRoute(
           settings: routeSettings,
           builder: (_) => const ProfilesScreen(),
+        );
+      case addProfile:
+        return MaterialPageRoute(
+          settings: routeSettings,
+          builder: (_) => const AddProfileScreen(),
         );
       case allergens:
         return MaterialPageRoute(
@@ -218,7 +265,11 @@ class AppRoutes {
       case historyDetail:
         final item = routeSettings.arguments is ScanItem
             ? routeSettings.arguments! as ScanItem
-            : kHistory.first;
+            : const ScanItem(
+                name: 'Scanned Product',
+                date: 'Recently',
+                verdict: Verdict.caution,
+              );
         return MaterialPageRoute(
           settings: routeSettings,
           builder: (context) => HistoryDetailScreen(

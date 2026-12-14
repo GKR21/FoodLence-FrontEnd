@@ -3,10 +3,12 @@ import '../../config/app_routes.dart';
 import '../../models/scan_model.dart';
 
 class OCRReviewScreen extends StatefulWidget {
+  final String? initialText;
   final Function(String, Map<String, dynamic>?)? go;
 
   const OCRReviewScreen({
     super.key,
+    this.initialText,
     this.go,
   });
 
@@ -15,13 +17,10 @@ class OCRReviewScreen extends StatefulWidget {
 }
 
 class _OCRReviewScreenState extends State<OCRReviewScreen> {
-  String text =
-      "Ingredients: Wheat flour, Sugar, Cocoa powder, Milk powder, "
-      "Casein, Vegetable oil (palm), Salt, Sodium benzoate (E211), "
-      "Natural flavours, Lecithin (soy).";
-
-  bool editing = false;
+  late String text;
+  bool editing = true;
   late final TextEditingController _textController;
+  final TextEditingController _productNameController = TextEditingController();
 
   static const Color primaryColor = Color(0xFF16A085);
   static const Color backgroundColor = Color(0xFFF8FAFC);
@@ -29,12 +28,17 @@ class _OCRReviewScreenState extends State<OCRReviewScreen> {
   @override
   void initState() {
     super.initState();
+    text = widget.initialText ??
+        "Ingredients: Wheat flour, Sugar, Cocoa powder, Milk powder, "
+            "Casein, Vegetable oil (palm), Salt, Sodium benzoate (E211), "
+            "Natural flavours, Lecithin (soy). May contain traces of peanuts.";
     _textController = TextEditingController(text: text);
   }
 
   @override
   void dispose() {
     _textController.dispose();
+    _productNameController.dispose();
     super.dispose();
   }
 
@@ -45,10 +49,15 @@ class _OCRReviewScreenState extends State<OCRReviewScreen> {
     }
     if (target == "scanner") {
       Navigator.of(context).pushReplacementNamed(AppRoutes.home);
+    } else if (target == "processing") {
+      Navigator.of(context).pushReplacementNamed(
+        AppRoutes.processing,
+        arguments: data,
+      );
     } else if (target == "result") {
       Navigator.of(context).pushReplacementNamed(
         AppRoutes.result,
-        arguments: data?["resultType"] ?? "unsafe",
+        arguments: data?["analysis"] ?? data?["resultType"] ?? "caution",
       );
     } else {
       Navigator.of(context).maybePop();
@@ -340,14 +349,49 @@ class _OCRReviewScreenState extends State<OCRReviewScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 16),
+
+                    // Optional Product Name Field
+                    TextField(
+                      controller: _productNameController,
+                      style: TextStyle(
+                        color: isDark ? Colors.white : const Color(0xFF111827),
+                        fontSize: 14,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: 'Product Name (Optional)',
+                        hintText: 'e.g. Chocolate Wafer Biscuits',
+                        filled: true,
+                        fillColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
 
                     // Continue Analysis Button
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
                         onPressed: () {
-                          _navigate("result", {"resultType": "unsafe"});
+                          final raw = _textController.text.trim();
+                          if (raw.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Please enter or review ingredient text first.'),
+                              ),
+                            );
+                            return;
+                          }
+                          _navigate('processing', {
+                            'rawOcrText': raw,
+                            'productName': _productNameController.text.trim().isNotEmpty
+                                ? _productNameController.text.trim()
+                                : 'Scanned Food Label',
+                            'ocrEngine': 'mlkit_ondevice',
+                          });
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: primaryColor,
