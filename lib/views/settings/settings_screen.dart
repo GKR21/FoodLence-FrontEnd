@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../../config/app_routes.dart';
 import '../../config/app_theme.dart';
 import '../../providers/auth_provider.dart';
-import '../../services/api_service.dart';
 import '../../widgets/app_toast.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -38,40 +37,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         context.read<AuthProvider>().refreshBackendHealth();
       }
     });
-  }
-
-  void _showEditServerUrlDialog(bool isDark) {
-    final ctrl = TextEditingController(text: ApiService.instance.baseUrl);
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Backend API URL'),
-        content: TextField(
-          controller: ctrl,
-          decoration: const InputDecoration(
-            hintText: 'http://10.0.2.2:8000',
-            helperText: 'Use 10.0.2.2 for Android Emulator or LAN IP for physical phone',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              await ApiService.instance.setBaseUrl(ctrl.text);
-              if (ctx.mounted) Navigator.of(ctx).pop();
-              AppToast.success('Server endpoint updated.');
-              if (mounted) {
-                await context.read<AuthProvider>().refreshBackendHealth();
-              }
-            },
-            child: const Text('Save & Test'),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
@@ -168,25 +133,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               icon: const Icon(Icons.refresh_rounded, color: primaryColor),
                               onPressed: () => auth.refreshBackendHealth(),
                             ),
-                          ),
-                          ListTile(
-                            leading: const Icon(Icons.dns_outlined, color: primaryColor),
-                            title: Text(
-                              'Server Endpoint',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: isDark ? Colors.white : const Color(0xFF111827),
-                              ),
-                            ),
-                            subtitle: Text(
-                              ApiService.instance.baseUrl,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF6B7280),
-                              ),
-                            ),
-                            trailing: const Icon(Icons.edit_outlined, size: 18),
-                            onTap: () => _showEditServerUrlDialog(isDark),
                           ),
                         ], isDark: isDark);
                       },

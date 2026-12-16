@@ -336,7 +336,7 @@ class ProfileScreen extends StatelessWidget {
       {
         'icon': '🎨',
         'label': 'Appearance & Settings',
-        'sub': 'Theme, server URL, privacy',
+        'sub': 'Theme, language, privacy',
         'screen': 'settings',
       },
     ];
