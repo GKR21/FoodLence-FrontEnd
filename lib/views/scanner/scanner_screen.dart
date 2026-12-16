@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:foodlence/services/ocr_service.dart';
+import 'package:foodlence/widgets/app_toast.dart';
 import '../../config/app_routes.dart';
 
 class ScannerScreen extends StatefulWidget {
@@ -16,6 +18,46 @@ class _ScannerScreenState extends State<ScannerScreen>
   late AnimationController _scanController;
   late Animation<double> _scanAnimation;
   bool _isFlashOn = false;
+  bool _isExtracting = false;
+
+  Future<void> _captureAndExtract({required bool fromCamera}) async {
+    if (_isExtracting) return;
+    setState(() => _isExtracting = true);
+    try {
+      final result = fromCamera
+          ? await OcrService.scanFromCamera()
+          : await OcrService.scanFromGallery();
+      if (!mounted) return;
+      if (result == null) return;
+
+      if (result.extractedText.isEmpty) {
+        AppToast.warning(
+          'No text detected in image. You can edit or type ingredients below.',
+          context: context,
+        );
+      } else {
+        AppToast.success('Ingredient text extracted! Please review.', context: context);
+      }
+
+      Navigator.of(context).pushNamed(
+        AppRoutes.ocrReview,
+        arguments: {
+          'rawOcrText': result.extractedText,
+          'ocrEngine': 'mlkit_ondevice',
+        },
+      );
+    } catch (e) {
+      if (!mounted) return;
+      AppToast.error(
+        fromCamera
+            ? 'Could not open camera: $e'
+            : 'Could not read image from storage: $e',
+        context: context,
+      );
+    } finally {
+      if (mounted) setState(() => _isExtracting = false);
+    }
+  }
 
   @override
   void initState() {
@@ -272,12 +314,12 @@ class _ScannerScreenState extends State<ScannerScreen>
                   // Gallery
                   _bottomButton(
                     icon: Icons.image_outlined,
-                    onTap: () => _navigate("processing"),
+                    onTap: () => _captureAndExtract(fromCamera: false),
                   ),
 
                   // Capture button
                   GestureDetector(
-                    onTap: () => _navigate("processing"),
+                    onTap: () => _captureAndExtract(fromCamera: true),
                     child: Container(
                       width: 80,
                       height: 80,
@@ -286,14 +328,23 @@ class _ScannerScreenState extends State<ScannerScreen>
                         border: Border.all(color: Colors.white, width: 4),
                       ),
                       child: Center(
-                        child: Container(
-                          width: 56,
-                          height: 56,
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
+                        child: _isExtracting
+                            ? const SizedBox(
+                                width: 28,
+                                height: 28,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 3,
+                                ),
+                              )
+                            : Container(
+                                width: 56,
+                                height: 56,
+                                decoration: const BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
                       ),
                     ),
                   ),
