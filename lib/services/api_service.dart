@@ -103,7 +103,18 @@ class ApiService {
   Future<void> initialize() async {
     final saved = await tokenStorage.getSavedBaseUrl();
     if (saved != null && saved.trim().isNotEmpty) {
-      _baseUrl = saved.trim().replaceAll(RegExp(r'/+$'), '');
+      final normalized = saved.trim().replaceAll(RegExp(r'/+$'), '');
+      final isLocalUrl =
+          normalized.startsWith('http://10.0.2.2') ||
+          normalized.startsWith('http://localhost') ||
+          normalized.startsWith('http://127.0.0.1');
+      if (kReleaseMode && isLocalUrl) {
+        _baseUrl = AppConstants.defaultBackendBaseUrl;
+        _dio = _buildDio(_baseUrl);
+        await tokenStorage.saveBaseUrl(_baseUrl);
+        return;
+      }
+      _baseUrl = normalized;
       _dio = _buildDio(_baseUrl);
     }
   }

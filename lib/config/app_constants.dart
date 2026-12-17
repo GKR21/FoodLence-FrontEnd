@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 /// Application-wide constant values and environment-aware API endpoints.
 class AppConstants {
   AppConstants._();
@@ -8,18 +6,19 @@ class AppConstants {
   static const String tagline = "Know what's inside your food.";
   static const Duration splashDuration = Duration(milliseconds: 1800);
 
+  /// Deployed production backend on Railway (without `/api/v1`).
+  static const String productionBackendUrl =
+      'https://foodlence-backend-production.up.railway.app';
+
   /// Override at build/run time with:
-  ///   flutter run --dart-define=API_BASE_URL=http://192.168.1.50:8000
+  ///   `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000`
   static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
 
   static String get defaultBackendBaseUrl {
     if (_envBaseUrl.isNotEmpty) {
       return _envBaseUrl.replaceAll(RegExp(r'/+$'), '');
     }
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:8000';
-    }
-    return 'http://localhost:8000';
+    return productionBackendUrl;
   }
 
   static String get backendBaseUrl => defaultBackendBaseUrl;

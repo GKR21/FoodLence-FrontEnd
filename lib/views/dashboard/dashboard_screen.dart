@@ -6,6 +6,8 @@ import 'package:foodlence/models/scan_result_model.dart';
 import 'package:foodlence/providers/auth_provider.dart';
 import 'package:foodlence/providers/history_provider.dart';
 import 'package:foodlence/providers/profile_provider.dart';
+import 'package:foodlence/services/ocr_service.dart';
+import 'package:foodlence/widgets/app_toast.dart';
 import 'package:foodlence/widgets/dashboard/quick_action_card.dart';
 import 'package:foodlence/widgets/dashboard/safety_summary_card.dart';
 import 'package:provider/provider.dart';
@@ -28,6 +30,47 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  bool _isScanningImage = false;
+
+  Future<void> _handleImageScan({required bool fromCamera}) async {
+    if (_isScanningImage) return;
+    setState(() => _isScanningImage = true);
+    try {
+      final result = fromCamera
+          ? await OcrService.scanFromCamera()
+          : await OcrService.scanFromGallery();
+      if (!mounted) return;
+      if (result == null) return; // User canceled picker/camera
+
+      if (result.extractedText.isEmpty) {
+        AppToast.warning(
+          'No text detected in image. You can type or edit the ingredients manually.',
+          context: context,
+        );
+      } else {
+        AppToast.success('Ingredient text extracted! Please review.', context: context);
+      }
+
+      Navigator.of(context).pushNamed(
+        AppRoutes.ocrReview,
+        arguments: {
+          'rawOcrText': result.extractedText,
+          'ocrEngine': 'mlkit_ondevice',
+        },
+      );
+    } catch (e) {
+      if (!mounted) return;
+      AppToast.error(
+        fromCamera
+            ? 'Could not open camera: $e'
+            : 'Could not read selected image: $e',
+        context: context,
+      );
+    } finally {
+      if (mounted) setState(() => _isScanningImage = false);
+    }
+  }
+
   Future<void> _refreshDashboard() async {
     final auth = context.read<AuthProvider>();
     final profiles = context.read<ProfileProvider>();
@@ -65,16 +108,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 _buildTopHeader(context, isDark, auth, profileProvider),
                 const SizedBox(height: 20),
                 SafetySummaryCard(
-                  onScanNow: () {
-                    if (widget.onOpenScanner != null) {
-                      widget.onOpenScanner!();
-                    } else {
-                      Navigator.of(context).pushNamed(AppRoutes.manualInput);
-                    }
-                  },
-                  onUploadImage: () {
-                    Navigator.of(context).pushNamed(AppRoutes.manualInput);
-                  },
+                  onScanNow: () => _handleImageScan(fromCamera: true),
+                  onUploadImage: () => _handleImageScan(fromCamera: false),
                 ),
                 const SizedBox(height: 22),
                 _buildQuickActions(context, isDark),
