@@ -27,7 +27,7 @@ class AppTheme {
   static ThemeData get lightTheme {
     return _buildTheme(
       brightness: Brightness.light,
-      background: AppColors.background,
+      background: AppColors.surfaceGreenTint,
       surface: Colors.white,
       outline: AppColors.border,
       inputFill: AppColors.fill,
@@ -80,7 +80,8 @@ class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: surface,
-        elevation: 0,
+        elevation: 2,
+        shadowColor: const Color(0x1A0F6B52),
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),

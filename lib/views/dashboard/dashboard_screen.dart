@@ -47,7 +47,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final historyProvider = context.watch<HistoryProvider>();
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.white,
+      backgroundColor: isDark
+          ? const Color(0xFF0F172A)
+          : AppColors.surfaceGreenTint,
       body: SafeArea(
         child: RefreshIndicator(
           color: AppColors.teal,
@@ -79,7 +81,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 22),
                 _buildSafetyStatsStrip(historyProvider.stats, isDark),
                 const SizedBox(height: 22),
-                _buildRecentScansSection(context, historyProvider, isDark),
+                _buildRecentScansSection(
+                  context,
+                  historyProvider,
+                  isDark,
+                  auth.isAuthenticated,
+                ),
                 const SizedBox(height: 16),
                 _buildBackendStatusBanner(context, auth.backendHealth, isDark),
                 const SizedBox(height: 80),
@@ -101,60 +108,72 @@ class _HomeScreenState extends State<HomeScreen> {
     final greeting = hour < 12
         ? 'Good morning'
         : hour < 17
-            ? 'Good afternoon'
-            : 'Good evening';
-
+        ? 'Good afternoon'
+        : 'Good evening';
     final userFirstName = auth.user?.firstName ?? 'Guest';
-    final userInitial = auth.user?.initial ?? '?';
+    final userInitial = auth.user?.initial ?? userFirstName[0].toUpperCase();
     final activeProfileName =
         profileProvider.activeProfile?.profileName ?? userFirstName;
     final allergenCount = profileProvider.allergenCount;
 
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '$greeting 👋',
+                greeting,
                 style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: isDark
-                      ? const Color(0xFF94A3B8)
-                      : const Color(0xFF6B7280),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? const Color(0xFF94A3B8) : AppColors.gray,
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 3),
               Text(
                 userFirstName,
                 style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : const Color(0xFF111827),
-                  letterSpacing: -0.5,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  color: isDark ? Colors.white : AppColors.textDark,
+                  letterSpacing: -0.7,
                 ),
               ),
-              const SizedBox(height: 2),
-              RichText(
-                text: TextSpan(
-                  text: 'Scanning for: ',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                    color: isDark
-                        ? const Color(0xFF94A3B8)
-                        : const Color(0xFF9CA3AF),
-                  ),
+              const SizedBox(height: 9),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? const Color(0xFF123E37)
+                      : AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    TextSpan(
-                      text: '$activeProfileName ($allergenCount allergens)',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF16A085),
+                    const Icon(
+                      Icons.shield_outlined,
+                      color: AppColors.teal,
+                      size: 15,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        '$activeProfileName  ?  $allergenCount allergens',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: isDark
+                              ? const Color(0xFFA7F3D0)
+                              : AppColors.teal,
+                        ),
                       ),
                     ),
                   ],
@@ -163,57 +182,67 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
-        const SizedBox(width: 8),
-        Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF1E293B)
-                    : const Color(0xFFF3F4F6),
-                shape: BoxShape.circle,
-              ),
-              child: IconButton(
-                tooltip: 'Refresh',
-                icon: Icon(
-                  Icons.refresh_rounded,
-                  color: isDark ? Colors.white : const Color(0xFF374151),
-                  size: 20,
-                ),
-                onPressed: _refreshDashboard,
-              ),
-            ),
-            const SizedBox(width: 10),
-            InkWell(
-              onTap: () {
-                if (widget.onOpenProfile != null) {
-                  widget.onOpenProfile!();
-                } else {
-                  Navigator.of(context).pushNamed(AppRoutes.profiles);
-                }
-              },
-              borderRadius: BorderRadius.circular(22),
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF16A085),
+        const SizedBox(width: 12),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
                   shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isDark
+                        ? const Color(0xFF334155)
+                        : AppColors.primaryLight,
+                  ),
                 ),
-                alignment: Alignment.center,
-                child: Text(
-                  userInitial,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                child: IconButton(
+                  tooltip: 'Refresh dashboard',
+                  icon: Icon(
+                    Icons.refresh_rounded,
+                    color: isDark ? Colors.white : AppColors.textSecondary,
+                    size: 19,
+                  ),
+                  onPressed: _refreshDashboard,
+                ),
+              ),
+              const SizedBox(width: 9),
+              InkWell(
+                onTap: () {
+                  if (widget.onOpenProfile != null) {
+                    widget.onOpenProfile!();
+                  } else {
+                    Navigator.of(context).pushNamed(AppRoutes.profiles);
+                  }
+                },
+                borderRadius: BorderRadius.circular(24),
+                child: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [AppColors.teal, AppColors.primaryGreen],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    userInitial,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
@@ -235,16 +264,18 @@ class _HomeScreenState extends State<HomeScreen> {
         Row(
           children: [
             QuickActionCard(
+              accentColor: AppColors.teal,
+              tintColor: const Color(0xFFDDF3EB),
               icon: Container(
-                width: 32,
-                height: 32,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
-                  borderRadius: BorderRadius.circular(8),
+                  color: AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(13),
                 ),
                 child: const Icon(
                   Icons.shield_outlined,
-                  color: Color(0xFF3B82F6),
+                  color: AppColors.teal,
                   size: 20,
                 ),
               ),
@@ -253,16 +284,18 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(width: 10),
             QuickActionCard(
+              accentColor: AppColors.primaryGreen,
+              tintColor: const Color(0xFFE4F5E8),
               icon: Container(
-                width: 32,
-                height: 32,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF5F3FF),
-                  borderRadius: BorderRadius.circular(8),
+                  color: AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(13),
                 ),
                 child: const Icon(
                   Icons.search_rounded,
-                  color: Color(0xFF8B5CF6),
+                  color: AppColors.primaryGreen,
                   size: 20,
                 ),
               ),
@@ -271,16 +304,18 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(width: 10),
             QuickActionCard(
+              accentColor: AppColors.navyAccent,
+              tintColor: const Color(0xFFEAF0FA),
               icon: Container(
-                width: 32,
-                height: 32,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF3F4F6),
-                  borderRadius: BorderRadius.circular(8),
+                  color: const Color(0xFFEAF0FA),
+                  borderRadius: BorderRadius.circular(13),
                 ),
                 child: const Icon(
                   Icons.access_time_rounded,
-                  color: Color(0xFF6B7280),
+                  color: AppColors.navyAccent,
                   size: 20,
                 ),
               ),
@@ -295,16 +330,18 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(width: 10),
             QuickActionCard(
+              accentColor: AppColors.teal,
+              tintColor: const Color(0xFFDDF3EB),
               icon: Container(
-                width: 32,
-                height: 32,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFECFDF5),
-                  borderRadius: BorderRadius.circular(8),
+                  color: AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(13),
                 ),
                 child: const Icon(
                   Icons.settings_outlined,
-                  color: Color(0xFF10B981),
+                  color: AppColors.teal,
                   size: 20,
                 ),
               ),
@@ -320,58 +357,125 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Viva Bonus #3: Personal Safety Insights powered by GET /api/v1/history/stats.
   Widget _buildSafetyStatsStrip(HistoryStatsModel stats, bool isDark) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(16),
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: isDark ? const Color(0xFF334155) : const Color(0xFFE5E7EB),
+          color: isDark ? const Color(0xFF334155) : AppColors.primaryLight,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.12)
+                : const Color(0x0A163A31),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Safety Insights',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : const Color(0xFF111827),
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? const Color(0xFF123E37)
+                      : AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: const Icon(
+                  Icons.insights_rounded,
+                  color: AppColors.teal,
+                  size: 20,
                 ),
               ),
-              Text(
-                '${stats.totalScans} total scans',
-                style: TextStyle(
-                  fontSize: 12,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Safety snapshot',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: isDark ? Colors.white : AppColors.textDark,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Your saved scan results',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: isDark
+                            ? const Color(0xFF94A3B8)
+                            : AppColors.gray,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
                   color: isDark
-                      ? const Color(0xFF94A3B8)
-                      : const Color(0xFF6B7280),
+                      ? const Color(0xFF334155)
+                      : AppColors.surfaceGreenTint,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '${stats.totalScans} scans',
+                  style: TextStyle(
+                    color: isDark ? Colors.white : AppColors.textSecondary,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           Row(
             children: [
-              _statPill('Safe', stats.safeCount, AppColors.safeText, AppColors.safeBg),
+              _statPill(
+                'Safe',
+                stats.safeCount,
+                AppColors.safeText,
+                AppColors.safeBg,
+              ),
               const SizedBox(width: 8),
-              _statPill('Caution', stats.cautionCount, AppColors.cautionText, AppColors.cautionBg),
+              _statPill(
+                'Caution',
+                stats.cautionCount,
+                AppColors.cautionText,
+                AppColors.cautionBg,
+              ),
               const SizedBox(width: 8),
-              _statPill('Unsafe', stats.unsafeCount, AppColors.unsafeText, AppColors.unsafeBg),
+              _statPill(
+                'Unsafe',
+                stats.unsafeCount,
+                AppColors.unsafeText,
+                AppColors.unsafeBg,
+              ),
             ],
           ),
           if (stats.topTriggeredAllergens.isNotEmpty) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Text(
-              'Most triggered: ${stats.topTriggeredAllergens.take(3).map((e) => '${e.name} (${e.count})').join(' · ')}',
+              'Most triggered: ${stats.topTriggeredAllergens.take(3).map((e) => '${e.name} (${e.count})').join(' ? ')}',
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 11.5,
                 color: isDark
                     ? const Color(0xFFCBD5E1)
-                    : const Color(0xFF4B5563),
+                    : AppColors.textSecondary,
               ),
             ),
           ],
@@ -416,8 +520,11 @@ class _HomeScreenState extends State<HomeScreen> {
     BuildContext context,
     HistoryProvider history,
     bool isDark,
+    bool isAuthenticated,
   ) {
     final recentItems = history.items.take(3).toList();
+    final textColor = isDark ? Colors.white : AppColors.textDark;
+    final mutedColor = isDark ? const Color(0xFF94A3B8) : AppColors.gray;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -426,76 +533,139 @@ class _HomeScreenState extends State<HomeScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Recent Scans',
+              'Recent scans',
               style: TextStyle(
                 fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white : const Color(0xFF111827),
+                fontWeight: FontWeight.w800,
+                color: textColor,
               ),
             ),
-            InkWell(
-              onTap: () {
+            TextButton.icon(
+              onPressed: () {
                 if (widget.onOpenHistory != null) {
                   widget.onOpenHistory!();
                 } else {
                   Navigator.of(context).pushNamed(AppRoutes.history);
                 }
               },
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                child: Text(
-                  'See all',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF16A085),
-                  ),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.teal,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                backgroundColor: isDark
+                    ? const Color(0xFF123E37)
+                    : AppColors.primaryLight,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
+              icon: const Icon(Icons.arrow_forward_rounded, size: 14),
+              label: const Text('See all'),
             ),
           ],
         ),
         const SizedBox(height: 12),
-        if (history.isLoading && recentItems.isEmpty)
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: CircularProgressIndicator(color: AppColors.teal),
+        if (history.isLoading && recentItems.isEmpty && isAuthenticated)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF1E293B) : Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: isDark
+                    ? const Color(0xFF334155)
+                    : AppColors.primaryLight,
+              ),
+            ),
+            child: Row(
+              children: [
+                const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    color: AppColors.teal,
+                    strokeWidth: 2,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'Loading your scans?',
+                  style: TextStyle(color: mutedColor, fontSize: 12),
+                ),
+              ],
             ),
           )
         else if (recentItems.isEmpty)
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(17),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(16),
+              color: isDark ? const Color(0xFF1E293B) : Colors.white,
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: isDark ? const Color(0xFF334155) : const Color(0xFFE5E7EB),
+                color: isDark
+                    ? const Color(0xFF334155)
+                    : AppColors.primaryLight,
               ),
-            ),
-            child: Column(
-              children: [
-                Icon(
-                  Icons.document_scanner_outlined,
-                  size: 32,
-                  color: isDark ? const Color(0xFF64748B) : const Color(0xFF9CA3AF),
+              boxShadow: [
+                BoxShadow(
+                  color: isDark
+                      ? Colors.black.withValues(alpha: 0.10)
+                      : const Color(0x08163A31),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'No scans yet',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : const Color(0xFF111827),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [AppColors.primaryLight, Color(0xFFEAF5F1)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Icon(
+                    Icons.document_scanner_outlined,
+                    color: AppColors.teal,
+                    size: 24,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Paste or scan a food ingredient label to get an instant personalized safety verdict.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF6B7280),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'No scans yet',
+                        style: TextStyle(
+                          color: textColor,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Scan a product and your recent results will appear here.',
+                        style: TextStyle(
+                          color: mutedColor,
+                          fontSize: 11.5,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -520,10 +690,9 @@ class _HomeScreenState extends State<HomeScreen> {
     bool isDark,
   ) {
     return InkWell(
-      onTap: () => Navigator.of(context).pushNamed(
-        AppRoutes.historyDetail,
-        arguments: item,
-      ),
+      onTap: () => Navigator.of(
+        context,
+      ).pushNamed(AppRoutes.historyDetail, arguments: item),
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.all(14),
@@ -617,8 +786,12 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: isOnline
-              ? (isDark ? const Color(0xFF064E3B).withValues(alpha: 0.35) : const Color(0xFFECFDF5))
-              : (isDark ? const Color(0xFF78350F).withValues(alpha: 0.35) : const Color(0xFFFFFBEB)),
+              ? (isDark
+                    ? const Color(0xFF064E3B).withValues(alpha: 0.35)
+                    : const Color(0xFFECFDF5))
+              : (isDark
+                    ? const Color(0xFF78350F).withValues(alpha: 0.35)
+                    : const Color(0xFFFFFBEB)),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: isOnline
@@ -631,28 +804,36 @@ class _HomeScreenState extends State<HomeScreen> {
             Icon(
               isOnline ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
               size: 18,
-              color: isOnline ? const Color(0xFF059669) : const Color(0xFFD97706),
+              color: isOnline
+                  ? const Color(0xFF059669)
+                  : const Color(0xFFD97706),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 isOnline
                     ? 'Connected · ${health?.ingredientsCount ?? 0} KB ingredients · '
-                        '${health?.dbLatencyMs?.round() ?? 0} ms DB'
+                          '${health?.dbLatencyMs?.round() ?? 0} ms DB'
                     : 'Backend API offline — tap to inspect connection in Settings',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                   color: isOnline
-                      ? (isDark ? const Color(0xFF6EE7B7) : const Color(0xFF065F46))
-                      : (isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E)),
+                      ? (isDark
+                            ? const Color(0xFF6EE7B7)
+                            : const Color(0xFF065F46))
+                      : (isDark
+                            ? const Color(0xFFFDE68A)
+                            : const Color(0xFF92400E)),
                 ),
               ),
             ),
             Icon(
               Icons.chevron_right_rounded,
               size: 18,
-              color: isOnline ? const Color(0xFF059669) : const Color(0xFFD97706),
+              color: isOnline
+                  ? const Color(0xFF059669)
+                  : const Color(0xFFD97706),
             ),
           ],
         ),

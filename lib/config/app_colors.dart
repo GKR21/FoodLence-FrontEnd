@@ -7,9 +7,9 @@ class AppColors {
   // Brand & UI neutrals
   static const teal = Color(0xFF16A085);
   static const primary = teal;
-  static const primaryLight = Color(0xFFE8F5F2);
+  static const primaryLight = Color(0xFFDDF3EB);
   static const primaryGreen = Color(0xFF0F9D58);
-  static const surfaceGreenTint = Color(0xFFF8FAF9);
+  static const surfaceGreenTint = Color(0xFFEEF7F3);
   static const background = Color(0xFFF8FAFC);
   static const textDark = Color(0xFF111827);
   static const textPrimary = Color(0xFF111827);

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:foodlence/config/app_colors.dart';
 import 'package:foodlence/config/app_routes.dart';
 import 'package:foodlence/config/app_theme.dart';
 import 'package:foodlence/models/scan_model.dart';
@@ -53,7 +54,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     context.read<ProfileProvider>().clear();
     context.read<HistoryProvider>().clear();
     context.read<ScanProvider>().clear();
-    Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
+    Navigator.of(
+      context,
+    ).pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
   }
 
   void _onTabTapped(int index) {
@@ -198,31 +201,44 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     bool isDark = false,
   }) {
     final isSelected = _currentIndex == index;
-    const activeColor = Color(0xFF16A085);
-    final inactiveColor =
-        isDark ? const Color(0xFF94A3B8) : const Color(0xFF9CA3AF);
+    final inactiveColor = isDark
+        ? const Color(0xFF94A3B8)
+        : const Color(0xFF9CA3AF);
 
     return InkWell(
       onTap: () => _onTabTapped(index),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 24,
-              color: isSelected ? activeColor : inactiveColor,
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: 48,
+              height: 29,
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? (isDark
+                          ? const Color(0xFF123E37)
+                          : AppColors.primaryLight)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Icon(
+                icon,
+                size: 21,
+                color: isSelected ? AppColors.teal : inactiveColor,
+              ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             Text(
               label,
               style: TextStyle(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected ? activeColor : inactiveColor,
+                fontSize: 10.5,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+                color: isSelected ? AppColors.teal : inactiveColor,
               ),
             ),
           ],
@@ -270,8 +286,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
-                color:
-                    isDark ? const Color(0xFF94A3B8) : const Color(0xFF6B7280),
+                color: isDark
+                    ? const Color(0xFF94A3B8)
+                    : const Color(0xFF6B7280),
               ),
             ),
           ),
