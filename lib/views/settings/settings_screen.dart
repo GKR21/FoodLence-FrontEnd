@@ -44,7 +44,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final systemIsDark =
         MediaQuery.of(context).platformBrightness == Brightness.dark;
     final isDark =
-        appearance == "Dark" || (appearance == "System Default" && systemIsDark);
+        appearance == "Dark" ||
+        (appearance == "System Default" && systemIsDark);
     final bgColor = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
     final headerBgColor = isDark ? const Color(0xFF1E293B) : Colors.white;
     final titleColor = isDark ? Colors.white : const Color(0xFF111827);
@@ -109,28 +110,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         return _settingsCard([
                           ListTile(
                             leading: Icon(
-                              online ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
-                              color: online ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+                              online
+                                  ? Icons.cloud_done_rounded
+                                  : Icons.cloud_off_rounded,
+                              color: online
+                                  ? const Color(0xFF16A34A)
+                                  : const Color(0xFFDC2626),
                             ),
                             title: Text(
-                              online ? 'API Ready (PostgreSQL Connected)' : 'API Offline',
+                              online
+                                  ? 'API Ready (PostgreSQL Connected)'
+                                  : 'API Offline',
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
-                                color: isDark ? Colors.white : const Color(0xFF111827),
+                                color: isDark
+                                    ? Colors.white
+                                    : const Color(0xFF111827),
                               ),
                             ),
                             subtitle: Text(
                               online
                                   ? 'Engine: ${health!.engineMode} · DB: ${health.dbLatencyMs?.round() ?? 0} ms · '
-                                      '${health.ingredientsCount ?? 0} ingredients · ${health.allergensCount ?? 0} allergens'
-                                  : (health?.errorMessage ?? 'Tap refresh to test connection'),
+                                        '${health.ingredientsCount ?? 0} ingredients · ${health.allergensCount ?? 0} allergens'
+                                  : (health?.errorMessage ??
+                                        'Tap refresh to test connection'),
                               style: TextStyle(
                                 fontSize: 12,
-                                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF6B7280),
+                                color: isDark
+                                    ? const Color(0xFF94A3B8)
+                                    : const Color(0xFF6B7280),
                               ),
                             ),
                             trailing: IconButton(
-                              icon: const Icon(Icons.refresh_rounded, color: primaryColor),
+                              icon: const Icon(
+                                Icons.refresh_rounded,
+                                color: primaryColor,
+                              ),
                               onPressed: () => auth.refreshBackendHealth(),
                             ),
                           ),
@@ -163,11 +178,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         icon: Icons.light_mode_outlined,
                         selected: appearance == "Light",
                         isDark: isDark,
-                        onTap: () {
+                        onTap: () async {
                           setState(() {
                             appearance = "Light";
                           });
-                          AppTheme.setThemeMode(ThemeMode.light);
+                          await AppTheme.setThemeMode(ThemeMode.light);
                           AppToast.info('Switched to Light theme.');
                         },
                       ),
@@ -176,11 +191,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         icon: Icons.dark_mode_outlined,
                         selected: appearance == "Dark",
                         isDark: isDark,
-                        onTap: () {
+                        onTap: () async {
                           setState(() {
                             appearance = "Dark";
                           });
-                          AppTheme.setThemeMode(ThemeMode.dark);
+                          await AppTheme.setThemeMode(ThemeMode.dark);
                           AppToast.info('Switched to Dark theme.');
                         },
                       ),
@@ -189,11 +204,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         icon: Icons.brightness_auto_outlined,
                         selected: appearance == "System Default",
                         isDark: isDark,
-                        onTap: () {
+                        onTap: () async {
                           setState(() {
                             appearance = "System Default";
                           });
-                          AppTheme.setThemeMode(ThemeMode.system);
+                          await AppTheme.setThemeMode(ThemeMode.system);
                           AppToast.info('Theme set to System Default.');
                         },
                       ),
@@ -315,8 +330,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 8,
+                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -325,13 +342,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : const Color(0xFF111827),
+                          color: isDark
+                              ? Colors.white
+                              : const Color(0xFF111827),
                         ),
                       ),
                       IconButton(
                         icon: Icon(
                           Icons.close,
-                          color: isDark ? Colors.white70 : const Color(0xFF6B7280),
+                          color: isDark
+                              ? Colors.white70
+                              : const Color(0xFF6B7280),
                         ),
                         onPressed: () => Navigator.of(ctx).pop(),
                       ),
@@ -360,9 +381,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         title: Text(
                           lang['name']!,
                           style: TextStyle(
-                            fontWeight:
-                                isSelected ? FontWeight.bold : FontWeight.w500,
-                            color: isDark ? Colors.white : const Color(0xFF111827),
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.w500,
+                            color: isDark
+                                ? Colors.white
+                                : const Color(0xFF111827),
                           ),
                         ),
                         subtitle: Text(
@@ -456,9 +480,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
-        child: Column(
-          children: divided,
-        ),
+        child: Column(children: divided),
       ),
     );
   }
@@ -494,8 +516,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       color: selected
                           ? primaryColor
                           : (isDark
-                              ? const Color(0xFF94A3B8)
-                              : const Color(0xFF6B7280)),
+                                ? const Color(0xFF94A3B8)
+                                : const Color(0xFF6B7280)),
                     ),
                     const SizedBox(width: 12),
                   ],
@@ -507,7 +529,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.white : const Color(0xFF111827),
+                          color: isDark
+                              ? Colors.white
+                              : const Color(0xFF111827),
                         ),
                       ),
                       if (subtitle != null) ...[
@@ -536,18 +560,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     color: selected
                         ? primaryColor
                         : (isDark
-                            ? const Color(0xFF475569)
-                            : const Color(0xFFD1D5DB)),
+                              ? const Color(0xFF475569)
+                              : const Color(0xFFD1D5DB)),
                     width: 2,
                   ),
                 ),
                 child: selected
                     ? const Center(
-                        child: Icon(
-                          Icons.check,
-                          size: 13,
-                          color: Colors.white,
-                        ),
+                        child: Icon(Icons.check, size: 13, color: Colors.white),
                       )
                     : null,
               ),
@@ -601,8 +621,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onChanged: onChanged,
             activeThumbColor: Colors.white,
             activeTrackColor: primaryColor,
-            inactiveTrackColor:
-                isDark ? const Color(0xFF334155) : const Color(0xFFE5E7EB),
+            inactiveTrackColor: isDark
+                ? const Color(0xFF334155)
+                : const Color(0xFFE5E7EB),
             inactiveThumbColor: Colors.white,
             trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
           ),
@@ -646,7 +667,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 size: 18,
                 color: isDestructive
                     ? const Color(0xFFDC2626)
-                    : (isDark ? const Color(0xFF64748B) : const Color(0xFFD1D5DB)),
+                    : (isDark
+                          ? const Color(0xFF64748B)
+                          : const Color(0xFFD1D5DB)),
               ),
             ],
           ),
@@ -682,15 +705,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           TextButton(
             onPressed: () {
               Navigator.pop(context);
-              Navigator.of(context).pushNamedAndRemoveUntil(
-                AppRoutes.login,
-                (route) => false,
-              );
+              Navigator.of(
+                context,
+              ).pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
             },
-            child: const Text(
-              "Delete",
-              style: TextStyle(color: Colors.red),
-            ),
+            child: const Text("Delete", style: TextStyle(color: Colors.red)),
           ),
         ],
       ),

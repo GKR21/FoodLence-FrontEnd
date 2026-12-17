@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:foodlence/config/app_colors.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Application Material theme configuration with global theme switching.
 class AppTheme {
@@ -9,12 +10,39 @@ class AppTheme {
   static final ValueNotifier<ThemeMode> themeModeNotifier =
       ValueNotifier<ThemeMode>(ThemeMode.light);
 
+  static const String _themePreferenceKey = 'theme_mode';
+
   /// Current active ThemeMode.
   static ThemeMode get themeMode => themeModeNotifier.value;
 
-  /// Sets the global ThemeMode and notifies all listening widgets.
-  static void setThemeMode(ThemeMode mode) {
+  /// Applies the global ThemeMode and waits until the preference is saved.
+  static Future<void> setThemeMode(ThemeMode mode) async {
     themeModeNotifier.value = mode;
+    await _saveThemeMode(mode);
+  }
+
+  /// Restores the user's saved theme before the first screen is shown.
+  static Future<void> loadSavedThemeMode() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final savedMode = preferences.getString(_themePreferenceKey);
+      themeModeNotifier.value = switch (savedMode) {
+        'dark' => ThemeMode.dark,
+        'system' => ThemeMode.system,
+        _ => ThemeMode.light,
+      };
+    } catch (error) {
+      debugPrint('Could not load saved theme preference: $error');
+    }
+  }
+
+  static Future<void> _saveThemeMode(ThemeMode mode) async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString(_themePreferenceKey, mode.name);
+    } catch (error) {
+      debugPrint('Could not save theme preference: $error');
+    }
   }
 
   /// Helper to check if dark mode is currently active.
