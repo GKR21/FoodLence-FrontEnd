@@ -1,13 +1,20 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../config/app_routes.dart';
 
 class OCRReviewScreen extends StatefulWidget {
   final String? initialText;
+  final String? imagePath;
+  final String ocrEngine;
   final Function(String, Map<String, dynamic>?)? go;
 
   const OCRReviewScreen({
     super.key,
     this.initialText,
+    this.imagePath,
+    this.ocrEngine = 'mlkit_ondevice',
     this.go,
   });
 
@@ -27,10 +34,7 @@ class _OCRReviewScreenState extends State<OCRReviewScreen> {
   @override
   void initState() {
     super.initState();
-    text = widget.initialText ??
-        "Ingredients: Wheat flour, Sugar, Cocoa powder, Milk powder, "
-            "Casein, Vegetable oil (palm), Salt, Sodium benzoate (E211), "
-            "Natural flavours, Lecithin (soy). May contain traces of peanuts.";
+    text = widget.initialText ?? '';
     _textController = TextEditingController(text: text);
   }
 
@@ -152,29 +156,22 @@ class _OCRReviewScreenState extends State<OCRReviewScreen> {
                         ),
                       ),
                       clipBehavior: Clip.antiAlias,
-                      child: Image.network(
-                        "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=340&h=112&fit=crop&auto=format",
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return Container(
-                            color: isDark
-                                ? const Color(0xFF334155)
-                                : Colors.grey.shade200,
-                            child: const Center(
-                              child: Icon(
-                                Icons.image,
-                                color: Colors.grey,
-                                size: 40,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
+                      child: (!kIsWeb &&
+                              widget.imagePath != null &&
+                              widget.imagePath!.trim().isNotEmpty)
+                          ? Image.file(
+                              File(widget.imagePath!),
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return _buildImagePlaceholder(isDark);
+                              },
+                            )
+                          : _buildImagePlaceholder(isDark),
                     ),
 
                     const SizedBox(height: 16),
 
-                    // Warning box
+                    // Verification / empty text banner
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
@@ -200,23 +197,12 @@ class _OCRReviewScreenState extends State<OCRReviewScreen> {
                           const SizedBox(width: 12),
 
                           Expanded(
-                            child: Text.rich(
-                              const TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: "1 word ",
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text:
-                                        "could not be read clearly and is "
-                                        "highlighted below. Please verify "
-                                        "before continuing.",
-                                  ),
-                                ],
-                              ),
+                            child: Text(
+                              text.trim().isEmpty
+                                  ? "No ingredient text was detected automatically. "
+                                      "Please type or paste the ingredients below."
+                                  : "Please review the extracted ingredient text against "
+                                      "the physical label before continuing.",
                               style: TextStyle(
                                 color: isDark
                                     ? const Color(0xFFFDE68A)
@@ -389,7 +375,7 @@ class _OCRReviewScreenState extends State<OCRReviewScreen> {
                             'productName': _productNameController.text.trim().isNotEmpty
                                 ? _productNameController.text.trim()
                                 : 'Scanned Food Label',
-                            'ocrEngine': 'mlkit_ondevice',
+                            'ocrEngine': widget.ocrEngine,
                           });
                         },
                         style: ElevatedButton.styleFrom(
@@ -461,57 +447,39 @@ class _OCRReviewScreenState extends State<OCRReviewScreen> {
     );
   }
 
-  // Ingredient text with highlighted uncertain word
+  Widget _buildImagePlaceholder(bool isDark) {
+    return Container(
+      color: isDark ? const Color(0xFF334155) : Colors.grey.shade200,
+      child: const Center(
+        child: Icon(
+          Icons.image_outlined,
+          color: Colors.grey,
+          size: 40,
+        ),
+      ),
+    );
+  }
+
+  // Displays the actual extracted/edited ingredient text
   Widget _buildHighlightedText(bool isDark) {
-    return RichText(
-      text: TextSpan(
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) {
+      return Text(
+        'No text entered yet. Tap "Edit" to type the ingredient list.',
         style: TextStyle(
-          color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF374151),
+          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF6B7280),
           fontSize: 13,
+          fontStyle: FontStyle.italic,
           height: 1.6,
         ),
-        children: [
-          const TextSpan(
-            text: "Ingredients: Wheat flour, Sugar, Cocoa powder, "
-                "Milk powder, ",
-          ),
-
-          WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 4,
-                vertical: 1,
-              ),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF78350F).withValues(alpha: 0.6)
-                    : const Color(0xFFFEF3C7),
-                border: Border.all(
-                  color: isDark
-                      ? const Color(0xFFB45309)
-                      : const Color(0xFFFDE68A),
-                ),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                "Casein?",
-                style: TextStyle(
-                  color: isDark
-                      ? const Color(0xFFFDE68A)
-                      : const Color(0xFF92400E),
-                  fontWeight: FontWeight.w500,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-          ),
-
-          const TextSpan(
-            text: ", Vegetable oil (palm), Salt, Sodium benzoate "
-                "(E211), Natural flavours, Lecithin (soy).",
-          ),
-        ],
+      );
+    }
+    return Text(
+      trimmed,
+      style: TextStyle(
+        color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF374151),
+        fontSize: 13,
+        height: 1.6,
       ),
     );
   }

@@ -140,6 +140,8 @@ class AppRoutes {
           settings: routeSettings,
           builder: (context) => OCRReviewScreen(
             initialText: args?['rawOcrText'] as String?,
+            imagePath: args?['imagePath'] as String?,
+            ocrEngine: (args?['ocrEngine'] as String?) ?? 'mlkit_ondevice',
             go: (target, data) {
               if (target == 'scanner') {
                 Navigator.of(context).pushReplacementNamed(home);

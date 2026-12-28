@@ -12,9 +12,9 @@ class SafetyStatusCard extends StatelessWidget {
     super.key,
     required this.resultType,
     this.onBack,
-    this.scanTime = 'Today, 9:41 AM',
-    this.labelQuality = 'Label Quality: Good',
-    this.profileName = "Heshan's allergens",
+    this.scanTime = 'Just now',
+    this.labelQuality = 'Label Quality: Standard',
+    this.profileName = 'Active profile',
   });
 
   @override

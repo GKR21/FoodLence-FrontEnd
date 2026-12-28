@@ -43,6 +43,7 @@ class _ScannerScreenState extends State<ScannerScreen>
         AppRoutes.ocrReview,
         arguments: {
           'rawOcrText': result.extractedText,
+          'imagePath': result.imagePath,
           'ocrEngine': 'mlkit_ondevice',
         },
       );

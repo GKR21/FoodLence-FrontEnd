@@ -131,6 +131,13 @@ class _ResultScreenState extends State<ResultScreen> {
             SafetyStatusCard(
               resultType: effectiveResultType,
               onBack: _handleBack,
+              scanTime: _formatScanTime(analysis?.scannedAt),
+              labelQuality: analysis == null
+                  ? 'Label Quality: Standard'
+                  : (analysis.isLowConfidence
+                      ? 'Label Quality: Low'
+                      : 'Label Quality: Good'),
+              profileName: analysis?.profileName ?? 'Active profile',
             ),
 
             // Active Profile & Engine Provenance Strip
@@ -581,6 +588,28 @@ class _ResultScreenState extends State<ResultScreen> {
       ),
       bottomNavigationBar: widget.bottomNavigation,
     );
+  }
+
+  String _formatScanTime(DateTime? dt) {
+    if (dt == null) return 'Just now';
+    final now = DateTime.now();
+    final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final min = dt.minute.toString().padLeft(2, '0');
+    final amPm = dt.hour >= 12 ? 'PM' : 'AM';
+    final timeStr = '$hour12:$min $amPm';
+
+    final today = DateTime(now.year, now.month, now.day);
+    final target = DateTime(dt.year, dt.month, dt.day);
+    final diffDays = today.difference(target).inDays;
+
+    if (diffDays == 0) return 'Today, $timeStr';
+    if (diffDays == 1) return 'Yesterday, $timeStr';
+
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
   }
 
   Widget _metaChip({

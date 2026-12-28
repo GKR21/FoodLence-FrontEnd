@@ -55,6 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
         AppRoutes.ocrReview,
         arguments: {
           'rawOcrText': result.extractedText,
+          'imagePath': result.imagePath,
           'ocrEngine': 'mlkit_ondevice',
         },
       );

@@ -3,6 +3,9 @@ import 'package:provider/provider.dart';
 import '../../config/app_routes.dart';
 import '../../config/app_theme.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/history_provider.dart';
+import '../../providers/profile_provider.dart';
+import '../../providers/scan_provider.dart';
 import '../../widgets/app_toast.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -682,7 +685,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _showDeleteAccountDialog(bool isDark) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogCtx) => AlertDialog(
         backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
         title: Text(
           "Delete Account",
@@ -691,25 +694,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         content: Text(
-          "Are you sure you want to delete your account? "
-          "This action cannot be undone.",
+          "In-app permanent account deletion is not available yet. "
+          "You can sign out now and clear your local session on this device.",
           style: TextStyle(
             color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF4B5563),
           ),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogCtx),
             child: const Text("Cancel"),
           ),
           TextButton(
-            onPressed: () {
-              Navigator.pop(context);
+            onPressed: () async {
+              Navigator.pop(dialogCtx);
+              await context.read<AuthProvider>().logout();
+              if (!mounted) return;
+              context.read<ProfileProvider>().clear();
+              context.read<HistoryProvider>().clear();
+              context.read<ScanProvider>().clear();
+              AppToast.info('Signed out and cleared local session.');
               Navigator.of(
                 context,
               ).pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
             },
-            child: const Text("Delete", style: TextStyle(color: Colors.red)),
+            child: const Text("Sign Out", style: TextStyle(color: Colors.red)),
           ),
         ],
       ),

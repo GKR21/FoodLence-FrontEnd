@@ -79,8 +79,17 @@ class _HistoryListScreenState extends State<HistoryListScreen> {
       ),
     );
     if (confirmed == true && mounted) {
-      await context.read<HistoryProvider>().deleteScan(item.scanId);
-      AppToast.success('Deleted "${item.name}" from scan history.');
+      final history = context.read<HistoryProvider>();
+      final ok = await history.deleteScan(item.scanId);
+      if (!mounted) return;
+      if (ok) {
+        AppToast.success('Deleted "${item.name}" from scan history.');
+      } else {
+        AppToast.error(
+          history.error ?? 'Failed to delete "${item.name}".',
+          context: context,
+        );
+      }
     }
   }
 
