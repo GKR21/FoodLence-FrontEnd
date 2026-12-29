@@ -56,8 +56,16 @@ class AuthProvider extends ChangeNotifier {
       _isInitialized = true;
       notifyListeners();
       return true;
+    } on ApiException catch (e) {
+      if (e.statusCode == 401 || e.statusCode == 403) {
+        await ApiService.instance.tokenStorage.clearTokens();
+      }
+      _error = e.message;
+      _user = null;
+      _isInitialized = true;
+      notifyListeners();
+      return false;
     } catch (_) {
-      await ApiService.instance.tokenStorage.clearTokens();
       _user = null;
       _isInitialized = true;
       notifyListeners();

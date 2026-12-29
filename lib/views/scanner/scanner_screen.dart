@@ -17,7 +17,6 @@ class _ScannerScreenState extends State<ScannerScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _scanController;
   late Animation<double> _scanAnimation;
-  bool _isFlashOn = false;
   bool _isExtracting = false;
 
   Future<void> _captureAndExtract({required bool fromCamera}) async {
@@ -109,7 +108,7 @@ class _ScannerScreenState extends State<ScannerScreen>
           children: [
             Text('1. Keep the packaging label flat and inside the frame.'),
             SizedBox(height: 8),
-            Text('2. Ensure good lighting or toggle flash in dark settings.'),
+            Text('2. Ensure good lighting for clear, readable text.'),
             SizedBox(height: 8),
             Text('3. Hold your phone steady for accurate text recognition.'),
           ],
@@ -131,24 +130,6 @@ class _ScannerScreenState extends State<ScannerScreen>
       body: SafeArea(
         child: Column(
           children: [
-            // Status bar
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    "9:41",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  Icon(Icons.battery_full, color: Colors.white),
-                ],
-              ),
-            ),
-
             // Top controls
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -169,22 +150,9 @@ class _ScannerScreenState extends State<ScannerScreen>
                     ),
                   ),
 
-                  Row(
-                    children: [
-                      _circleButton(
-                        icon: _isFlashOn ? Icons.flash_on : Icons.flash_off,
-                        onTap: () {
-                          setState(() {
-                            _isFlashOn = !_isFlashOn;
-                          });
-                        },
-                      ),
-                      const SizedBox(width: 8),
-                      _circleButton(
-                        icon: Icons.info_outline,
-                        onTap: _showInfoDialog,
-                      ),
-                    ],
+                  _circleButton(
+                    icon: Icons.info_outline,
+                    onTap: _showInfoDialog,
                   ),
                 ],
               ),
@@ -210,7 +178,7 @@ class _ScannerScreenState extends State<ScannerScreen>
                     ),
                   ),
 
-                  // Simulated ingredient label
+                  // Prompt inside capture frame
                   Center(
                     child: Container(
                       width: double.infinity,
@@ -224,15 +192,14 @@ class _ScannerScreenState extends State<ScannerScreen>
                         ),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.10),
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: const Text(
-                          "Ingredients: Wheat flour, Sugar,\n"
-                          "Cocoa powder, Milk powder...",
+                          "Tap capture below to open camera,\n"
+                          "or pick an image from your gallery",
                           style: TextStyle(
-                            color: Colors.white38,
-                            fontSize: 12,
-                            fontFamily: "monospace",
+                            color: Colors.white54,
+                            fontSize: 12.5,
                           ),
                           textAlign: TextAlign.center,
                         ),

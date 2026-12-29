@@ -81,6 +81,11 @@ class ScanProvider extends ChangeNotifier {
       _isAnalyzing = false;
       notifyListeners();
       return null;
+    } catch (e) {
+      _error = 'Re-evaluation failed: $e';
+      _isAnalyzing = false;
+      notifyListeners();
+      return null;
     }
   }
 

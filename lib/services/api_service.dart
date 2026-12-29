@@ -100,15 +100,19 @@ class ApiService {
 
   String get baseUrl => _baseUrl;
 
+  bool _isValidBaseUrl(String raw) {
+    final uri = Uri.tryParse(raw);
+    if (uri == null || !uri.hasScheme || uri.host.isEmpty) return false;
+    if (kReleaseMode) return uri.scheme.toLowerCase() == 'https';
+    final scheme = uri.scheme.toLowerCase();
+    return scheme == 'https' || scheme == 'http';
+  }
+
   Future<void> initialize() async {
     final saved = await tokenStorage.getSavedBaseUrl();
     if (saved != null && saved.trim().isNotEmpty) {
       final normalized = saved.trim().replaceAll(RegExp(r'/+$'), '');
-      final isLocalUrl =
-          normalized.startsWith('http://10.0.2.2') ||
-          normalized.startsWith('http://localhost') ||
-          normalized.startsWith('http://127.0.0.1');
-      if (kReleaseMode && isLocalUrl) {
+      if (!_isValidBaseUrl(normalized)) {
         _baseUrl = AppConstants.defaultBackendBaseUrl;
         _dio = _buildDio(_baseUrl);
         await tokenStorage.saveBaseUrl(_baseUrl);
@@ -121,7 +125,7 @@ class ApiService {
 
   Future<void> setBaseUrl(String url) async {
     final cleaned = url.trim().replaceAll(RegExp(r'/+$'), '');
-    if (cleaned.isEmpty) return;
+    if (cleaned.isEmpty || !_isValidBaseUrl(cleaned)) return;
     _baseUrl = cleaned;
     _dio = _buildDio(_baseUrl);
     await tokenStorage.saveBaseUrl(_baseUrl);
@@ -188,6 +192,7 @@ class ApiService {
       return _refreshCompleter!.future;
     }
     _refreshCompleter = Completer<bool>();
+    Dio? refreshDio;
 
     try {
       final refreshToken = await tokenStorage.getRefreshToken();
@@ -198,7 +203,7 @@ class ApiService {
         return false;
       }
 
-      final refreshDio = Dio(
+      refreshDio = Dio(
         BaseOptions(
           baseUrl: _baseUrl,
           connectTimeout: const Duration(seconds: 10),
@@ -213,7 +218,10 @@ class ApiService {
         '${AppConstants.apiV1Prefix}/auth/refresh',
         data: {'refresh_token': refreshToken},
       );
-      final tokens = response.data['tokens'] as Map<String, dynamic>?;
+      final body = response.data;
+      final tokens = body is Map<String, dynamic>
+          ? body['tokens'] as Map<String, dynamic>?
+          : null;
       if (tokens != null &&
           tokens['access_token'] is String &&
           tokens['refresh_token'] is String) {
@@ -228,12 +236,19 @@ class ApiService {
       onSessionExpired?.call();
       _refreshCompleter!.complete(false);
       return false;
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status == 401 || status == 403) {
+        await tokenStorage.clearTokens();
+        onSessionExpired?.call();
+      }
+      _refreshCompleter!.complete(false);
+      return false;
     } catch (_) {
-      await tokenStorage.clearTokens();
-      onSessionExpired?.call();
       _refreshCompleter!.complete(false);
       return false;
     } finally {
+      refreshDio?.close();
       _refreshCompleter = null;
     }
   }

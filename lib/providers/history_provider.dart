@@ -66,6 +66,10 @@ class HistoryProvider extends ChangeNotifier {
       _error = e.message;
       notifyListeners();
       return null;
+    } catch (e) {
+      _error = 'Failed to load scan details: $e';
+      notifyListeners();
+      return null;
     }
   }
 
@@ -74,11 +78,19 @@ class HistoryProvider extends ChangeNotifier {
       await _service.deleteScan(scanId);
       _items = _items.where((i) => i.scanId != scanId).toList();
       _total = (_total > 0) ? _total - 1 : 0;
-      _stats = await _service.fetchStats();
+      try {
+        _stats = await _service.fetchStats();
+      } catch (_) {
+        // Deletion succeeded; stats will refresh on next load.
+      }
       notifyListeners();
       return true;
     } on ApiException catch (e) {
       _error = e.message;
+      notifyListeners();
+      return false;
+    } catch (e) {
+      _error = 'Failed to delete scan: $e';
       notifyListeners();
       return false;
     }

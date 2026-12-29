@@ -66,7 +66,8 @@ class AppRoutes {
           builder: (context) => OnboardingScreen(
             onFinish: () =>
                 Navigator.of(context).pushReplacementNamed(disclaimer),
-            onSkip: () => Navigator.of(context).pushReplacementNamed(login),
+            onSkip: () =>
+                Navigator.of(context).pushReplacementNamed(disclaimer),
             onLogin: () => Navigator.of(context).pushReplacementNamed(login),
           ),
         );

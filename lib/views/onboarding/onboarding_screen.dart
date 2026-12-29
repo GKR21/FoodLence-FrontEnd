@@ -41,7 +41,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (widget.onSkip != null) {
       widget.onSkip!();
     } else {
-      Navigator.of(context).pushReplacementNamed(AppRoutes.login);
+      Navigator.of(context).pushReplacementNamed(AppRoutes.disclaimer);
     }
   }
 

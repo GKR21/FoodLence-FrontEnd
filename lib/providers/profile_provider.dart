@@ -103,6 +103,11 @@ class ProfileProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return null;
+    } catch (e) {
+      _error = 'Failed to create profile: $e';
+      _isLoading = false;
+      notifyListeners();
+      return null;
     }
   }
 
@@ -147,6 +152,11 @@ class ProfileProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return null;
+    } catch (e) {
+      _error = 'Failed to update profile: $e';
+      _isLoading = false;
+      notifyListeners();
+      return null;
     }
   }
 
@@ -166,6 +176,11 @@ class ProfileProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return false;
+    } catch (e) {
+      _error = 'Failed to switch profile: $e';
+      _isLoading = false;
+      notifyListeners();
+      return false;
     }
   }
 
@@ -182,6 +197,11 @@ class ProfileProvider extends ChangeNotifier {
       return true;
     } on ApiException catch (e) {
       _error = e.message;
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    } catch (e) {
+      _error = 'Failed to delete profile: $e';
       _isLoading = false;
       notifyListeners();
       return false;

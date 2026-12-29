@@ -59,9 +59,20 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
     if (widget.onAnalyse != null) {
       widget.onAnalyse!(ingredients);
     } else if (widget.go != null) {
-      widget.go!('processing', data: {'ingredients': ingredients});
+      widget.go!('processing', data: {
+        'rawOcrText': ingredients,
+        'ocrEngine': 'manual_entry',
+        'productName': 'Manual Ingredient Check',
+      });
     } else {
-      Navigator.of(context).pushReplacementNamed(AppRoutes.processing);
+      Navigator.of(context).pushReplacementNamed(
+        AppRoutes.processing,
+        arguments: {
+          'rawOcrText': ingredients,
+          'ocrEngine': 'manual_entry',
+          'productName': 'Manual Ingredient Check',
+        },
+      );
     }
   }
 
