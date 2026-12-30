@@ -226,12 +226,18 @@ class _ToastOverlayWidgetState extends State<_ToastOverlayWidget>
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            GestureDetector(
-                              onTap: widget.onDismiss,
-                              child: Icon(
+                            const SizedBox(width: 4),
+                            IconButton(
+                              onPressed: widget.onDismiss,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 36,
+                                minHeight: 36,
+                              ),
+                              tooltip: 'Dismiss',
+                              icon: Icon(
                                 Icons.close_rounded,
-                                size: 16,
+                                size: 18,
                                 color: isDark
                                     ? const Color(0xFF94A3B8)
                                     : const Color(0xFF9CA3AF),

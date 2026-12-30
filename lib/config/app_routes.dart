@@ -106,8 +106,8 @@ class AppRoutes {
         );
       case processing:
       case scanning:
-        final args = routeSettings.arguments is Map<String, dynamic>
-            ? routeSettings.arguments as Map<String, dynamic>
+        final args = routeSettings.arguments is Map
+            ? routeSettings.arguments as Map
             : null;
         return MaterialPageRoute(
           settings: routeSettings,
@@ -134,8 +134,8 @@ class AppRoutes {
         );
       case ocrReview:
       case imagePreview:
-        final args = routeSettings.arguments is Map<String, dynamic>
-            ? routeSettings.arguments as Map<String, dynamic>
+        final args = routeSettings.arguments is Map
+            ? routeSettings.arguments as Map
             : null;
         return MaterialPageRoute(
           settings: routeSettings,
@@ -218,7 +218,6 @@ class AppRoutes {
             onCreateAccount: () => Navigator.of(context).pushNamed(register),
             onForgotPassword: () =>
                 Navigator.of(context).pushNamed(forgotPassword),
-            onGoogleSignIn: () {},
           ),
         );
       case forgotPassword:
@@ -295,7 +294,7 @@ class AppRoutes {
       default:
         return MaterialPageRoute(
           settings: routeSettings,
-          builder: (_) => const MainNavigationScreen(),
+          builder: (_) => const SplashScreen(),
         );
     }
   }

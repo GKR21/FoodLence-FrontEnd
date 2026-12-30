@@ -126,6 +126,10 @@ class _ProcessingScreenState extends State<ProcessingScreen>
     if (!mounted) return;
 
     if (result == null) {
+      for (final timer in timers) {
+        timer.cancel();
+      }
+      timers.clear();
       setState(() {
         _errorMessage =
             scanProvider.error ?? 'Could not analyse this food label.';

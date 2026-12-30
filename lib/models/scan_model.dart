@@ -124,6 +124,3 @@ class ScanItem {
     return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
   }
 }
-
-/// Empty default list retained only for fallback route safety (live data comes from HistoryProvider).
-const List<ScanItem> kHistory = [];
