@@ -200,7 +200,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        '$activeProfileName  ?  $allergenCount allergens',
+                        '$activeProfileName · $allergenCount allergens',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -506,7 +506,7 @@ class _HomeScreenState extends State<HomeScreen> {
           if (stats.topTriggeredAllergens.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(
-              'Most triggered: ${stats.topTriggeredAllergens.take(3).map((e) => '${e.name} (${e.count})').join(' ? ')}',
+              'Most triggered: ${stats.topTriggeredAllergens.take(3).map((e) => '${e.name} (${e.count})').join(' · ')}',
               style: TextStyle(
                 fontSize: 11.5,
                 color: isDark
@@ -632,7 +632,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  'Loading your scans?',
+                  'Loading your scans…',
                   style: TextStyle(color: mutedColor, fontSize: 12),
                 ),
               ],

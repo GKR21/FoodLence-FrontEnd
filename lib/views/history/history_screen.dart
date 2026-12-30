@@ -56,7 +56,10 @@ class _HistoryListScreenState extends State<HistoryListScreen> {
   }
 
   Future<void> _refresh() async {
-    await context.read<HistoryProvider>().loadHistory();
+    await context.read<HistoryProvider>().loadHistory(
+      verdict: _filter == HistoryFilter.all ? null : _filter.name,
+      search: _search.trim().isEmpty ? null : _search.trim(),
+    );
   }
 
   Future<void> _confirmDelete(ScanItem item) async {
@@ -112,12 +115,24 @@ class _HistoryListScreenState extends State<HistoryListScreen> {
                 margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
+                  color: isDark
+                      ? const Color(0xFF450A0A)
+                      : const Color(0xFFFEF2F2),
                   borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: isDark
+                        ? const Color(0xFF7F1D1D)
+                        : const Color(0xFFFECACA),
+                  ),
                 ),
                 child: Text(
                   history.error!,
-                  style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13),
+                  style: TextStyle(
+                    color: isDark
+                        ? const Color(0xFFFCA5A5)
+                        : const Color(0xFFB91C1C),
+                    fontSize: 13,
+                  ),
                 ),
               ),
             Expanded(
@@ -189,6 +204,8 @@ class _HistoryListScreenState extends State<HistoryListScreen> {
           const SizedBox(height: 12),
           TextField(
             onChanged: (v) => setState(() => _search = v),
+            onSubmitted: (_) => _refresh(),
+            textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               hintText: 'Search products or ingredients...',
               prefixIcon: const Icon(Icons.search_rounded, size: 20),
@@ -222,7 +239,10 @@ class _HistoryListScreenState extends State<HistoryListScreen> {
                       fontWeight: FontWeight.w600,
                       fontSize: 12.5,
                     ),
-                    onSelected: (_) => setState(() => _filter = f),
+                    onSelected: (_) {
+                      setState(() => _filter = f);
+                      _refresh();
+                    },
                   ),
                 );
               }).toList(),

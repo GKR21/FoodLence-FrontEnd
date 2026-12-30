@@ -80,7 +80,8 @@ class IngredientModel {
       additiveCategory: json['additive_category'] as String?,
       concernLevel: (json['concern_level'] as num?)?.toInt(),
       allergens: (json['allergens'] as List<dynamic>? ?? const [])
-          .map((e) => IngredientAllergenInfo.fromJson(e as Map<String, dynamic>))
+          .whereType<Map<String, dynamic>>()
+          .map(IngredientAllergenInfo.fromJson)
           .toList(),
       aliases: (json['aliases'] as List<dynamic>? ?? const [])
           .map((e) => e.toString())

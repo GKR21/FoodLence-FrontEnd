@@ -45,11 +45,6 @@ class _ResultScreenState extends State<ResultScreen> {
     _localAnalysis = widget.analysis;
   }
 
-  AnalysisResultModel? _resolveAnalysis(BuildContext context) {
-    if (_localAnalysis != null) return _localAnalysis;
-    return context.watch<ScanProvider>().latestResult;
-  }
-
   Future<void> _switchProfileEvaluation(String profileId) async {
     setState(() => _isSwitchingProfile = true);
     final updated = await context
@@ -105,7 +100,8 @@ class _ResultScreenState extends State<ResultScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final analysis = _resolveAnalysis(context);
+    final providerAnalysis = context.watch<ScanProvider>().latestResult;
+    final analysis = _localAnalysis ?? providerAnalysis;
     final effectiveResultType = analysis?.verdict.name ?? widget.resultType;
     final isSafe = effectiveResultType.toLowerCase() == 'safe';
 

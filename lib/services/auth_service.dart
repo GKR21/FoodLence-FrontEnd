@@ -188,11 +188,28 @@ class AuthService {
   }
 
   Future<AuthResult> _persistAuth(Map<String, dynamic> data) async {
-    final user = UserModel.fromJson(data['user'] as Map<String, dynamic>);
-    final tokens = data['tokens'] as Map<String, dynamic>;
-    final accessToken = tokens['access_token'] as String;
-    final refreshToken = tokens['refresh_token'] as String;
+    final userJson = data['user'];
+    final tokensJson = data['tokens'];
+    if (userJson is! Map<String, dynamic> ||
+        tokensJson is! Map<String, dynamic>) {
+      throw const ApiException(
+        message: 'Invalid authentication response from server.',
+        code: 'INVALID_RESPONSE',
+      );
+    }
+    final accessToken = tokensJson['access_token'];
+    final refreshToken = tokensJson['refresh_token'];
+    if (accessToken is! String ||
+        accessToken.isEmpty ||
+        refreshToken is! String ||
+        refreshToken.isEmpty) {
+      throw const ApiException(
+        message: 'Missing authentication tokens in server response.',
+        code: 'INVALID_RESPONSE',
+      );
+    }
 
+    final user = UserModel.fromJson(userJson);
     await _api.tokenStorage.saveTokens(
       accessToken: accessToken,
       refreshToken: refreshToken,

@@ -22,7 +22,7 @@ class Allergen {
   factory Allergen.fromJson(Map<String, dynamic> json) {
     final code = (json['code'] ?? '').toString().toUpperCase();
     return Allergen(
-      allergenGroupId: json['allergen_group_id'] as int?,
+      allergenGroupId: (json['allergen_group_id'] as num?)?.toInt(),
       id: code,
       label: (json['name'] ?? code).toString(),
       emoji: emojiForCode(code),

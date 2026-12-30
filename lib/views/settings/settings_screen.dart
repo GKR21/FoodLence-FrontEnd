@@ -163,7 +163,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _settingsCard([
                       _optionTile(
                         title: language,
-                        subtitle: "Tap to change language",
+                        subtitle: "Display language preference (localization coming soon)",
                         selected: true,
                         isDark: isDark,
                         icon: Icons.language,
@@ -224,7 +224,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _settingsCard([
                       _toggleTile(
                         title: "Push Notifications",
-                        subtitle: "Analysis results and updates",
+                        subtitle: "Coming soon — alerts not yet delivered",
                         value: notifications,
                         isDark: isDark,
                         onChanged: (value) {
@@ -242,7 +242,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _settingsCard([
                       _toggleTile(
                         title: "Larger Text",
-                        subtitle: "Increase text size",
+                        subtitle: "Coming soon — use system font size for now",
                         value: largeText,
                         isDark: isDark,
                         onChanged: (value) {
@@ -253,7 +253,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       _toggleTile(
                         title: "High Contrast",
-                        subtitle: "Improve visibility",
+                        subtitle: "Coming soon — improves visibility",
                         value: highContrast,
                         isDark: isDark,
                         onChanged: (value) {
@@ -421,8 +421,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             language = lang['name']!;
                           });
                           Navigator.of(ctx).pop();
-                          AppToast.success(
-                            'Language switched to ${lang['name']}.',
+                          AppToast.info(
+                            'Saved ${lang['name']} preference (full localization coming soon).',
                           );
                         },
                       );

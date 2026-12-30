@@ -264,8 +264,8 @@ class _EmptyResults extends StatelessWidget {
   Widget build(BuildContext context) {
     return _SearchMessage(
       icon: Icons.search_off_rounded,
-      title: 'No ingredients entered',
-      message: 'Add an ingredient name or paste a food label to get started.',
+      title: 'No matching ingredients found',
+      message: 'Try another ingredient name, E-number, or check the spelling.',
       color: color,
     );
   }

@@ -110,6 +110,31 @@ class _HistoryDetailScreenState extends State<HistoryDetailScreen> {
                       tooltip: 'Delete scan',
                       icon: const Icon(Icons.delete_outline, color: Color(0xFFDC2626)),
                       onPressed: () async {
+                        final confirmed = await showDialog<bool>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            backgroundColor:
+                                isDark ? const Color(0xFF1E293B) : Colors.white,
+                            title: const Text('Delete Scan'),
+                            content: Text(
+                              'Delete "${widget.item.name}" from your scan history?',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.of(ctx).pop(false),
+                                child: const Text('Cancel'),
+                              ),
+                              FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFFDC2626),
+                                ),
+                                onPressed: () => Navigator.of(ctx).pop(true),
+                                child: const Text('Delete'),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (confirmed != true || !context.mounted) return;
                         final ok = await context
                             .read<HistoryProvider>()
                             .deleteScan(widget.item.scanId);

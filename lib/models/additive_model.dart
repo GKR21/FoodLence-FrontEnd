@@ -24,7 +24,7 @@ class AdditiveModel {
       canonicalName: (json['canonical_name'] ?? '').toString(),
       eNumber: json['e_number'] as String?,
       category: (json['additive_category'] ?? json['category']) as String?,
-      concernLevel: json['concern_level'] as int?,
+      concernLevel: (json['concern_level'] as num?)?.toInt(),
       explanation: json['explanation'] as String?,
     );
   }

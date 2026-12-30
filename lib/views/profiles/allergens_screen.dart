@@ -237,6 +237,7 @@ class _AllergensScreenState extends State<AllergensScreen> {
 
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+      bottomNavigationBar: widget.bottomNavigationBar,
       appBar: AppBar(
         backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
         elevation: 0,
@@ -268,12 +269,23 @@ class _AllergensScreenState extends State<AllergensScreen> {
                     padding: const EdgeInsets.all(12),
                     margin: const EdgeInsets.only(bottom: 12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
+                      color: isDark
+                          ? const Color(0xFF450A0A)
+                          : const Color(0xFFFEF2F2),
                       borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isDark
+                            ? const Color(0xFF7F1D1D)
+                            : const Color(0xFFFECACA),
+                      ),
                     ),
                     child: Text(
                       provider.error!,
-                      style: const TextStyle(color: Color(0xFFB91C1C)),
+                      style: TextStyle(
+                        color: isDark
+                            ? const Color(0xFFFCA5A5)
+                            : const Color(0xFFB91C1C),
+                      ),
                     ),
                   ),
                 if (allergens.isEmpty)

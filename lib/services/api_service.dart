@@ -359,6 +359,19 @@ class ApiService {
           statusCode: statusCode,
         );
       }
+      if (data['detail'] is List) {
+        final details = (data['detail'] as List)
+            .map((e) => e is Map ? (e['msg']?.toString() ?? '') : e.toString())
+            .where((s) => s.isNotEmpty)
+            .join('; ');
+        if (details.isNotEmpty) {
+          return ApiException(
+            message: details,
+            code: 'VALIDATION_ERROR',
+            statusCode: statusCode,
+          );
+        }
+      }
     }
 
     return ApiException(

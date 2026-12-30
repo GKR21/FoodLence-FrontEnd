@@ -93,12 +93,23 @@ class _AddProfileScreenState extends State<AddProfileScreen> {
                 padding: const EdgeInsets.all(12),
                 margin: const EdgeInsets.only(bottom: 14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
+                  color: isDark
+                      ? const Color(0xFF450A0A)
+                      : const Color(0xFFFEF2F2),
                   borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: isDark
+                        ? const Color(0xFF7F1D1D)
+                        : const Color(0xFFFECACA),
+                  ),
                 ),
                 child: Text(
                   _localError!,
-                  style: const TextStyle(color: Color(0xFFB91C1C)),
+                  style: TextStyle(
+                    color: isDark
+                        ? const Color(0xFFFCA5A5)
+                        : const Color(0xFFB91C1C),
+                  ),
                 ),
               ),
             TextField(
@@ -151,26 +162,53 @@ class _AddProfileScreenState extends State<AddProfileScreen> {
                         width: 1.5,
                       ),
                     ),
-                    child: CheckboxListTile(
-                      value: selected,
-                      activeColor: AppColors.teal,
-                      title: Text('${allergen.emoji} ${allergen.label}'),
-                      subtitle: Text(
-                        selected
-                            ? 'Severity: ${_selectedSeverity[allergen.code]}'
-                            : (allergen.description ?? allergen.code),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      onChanged: (checked) {
-                        setState(() {
-                          if (checked == true) {
-                            _selectedSeverity[allergen.code] = 'severe';
-                          } else {
-                            _selectedSeverity.remove(allergen.code);
-                          }
-                        });
-                      },
+                    child: Column(
+                      children: [
+                        CheckboxListTile(
+                          value: selected,
+                          activeColor: AppColors.teal,
+                          title: Text('${allergen.emoji} ${allergen.label}'),
+                          subtitle: Text(
+                            selected
+                                ? 'Severity: ${_selectedSeverity[allergen.code]}'
+                                : (allergen.description ?? allergen.code),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onChanged: (checked) {
+                            setState(() {
+                              if (checked == true) {
+                                _selectedSeverity[allergen.code] = 'severe';
+                              } else {
+                                _selectedSeverity.remove(allergen.code);
+                              }
+                            });
+                          },
+                        ),
+                        if (selected)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                            child: SegmentedButton<String>(
+                              segments: const [
+                                ButtonSegment(value: 'mild', label: Text('Mild')),
+                                ButtonSegment(
+                                  value: 'moderate',
+                                  label: Text('Moderate'),
+                                ),
+                                ButtonSegment(
+                                  value: 'severe',
+                                  label: Text('Severe'),
+                                ),
+                              ],
+                              selected: {_selectedSeverity[allergen.code]!},
+                              onSelectionChanged: (v) {
+                                setState(() {
+                                  _selectedSeverity[allergen.code] = v.first;
+                                });
+                              },
+                            ),
+                          ),
+                      ],
                     ),
                   );
                 },
