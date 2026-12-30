@@ -91,7 +91,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
     if (!mounted) return;
     if (ok) {
-      AppToast.success('Account created! Welcome to FoodLense.');
+      AppToast.success('Account created! Welcome to FoodLence.');
       await Future.wait([
         context.read<ProfileProvider>().loadProfiles(),
         context.read<HistoryProvider>().loadHistory(),
@@ -156,7 +156,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Join FoodLense to scan smarter',
+                'Join FoodLence to scan smarter',
                 style: TextStyle(fontSize: 15, color: secondaryText),
               ),
               const SizedBox(height: 32),

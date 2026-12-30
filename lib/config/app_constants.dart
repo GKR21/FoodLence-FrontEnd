@@ -2,7 +2,7 @@
 class AppConstants {
   AppConstants._();
 
-  static const String appName = 'FoodLense';
+  static const String appName = 'FoodLence';
   static const String tagline = "Know what's inside your food.";
   static const Duration splashDuration = Duration(milliseconds: 1800);
 

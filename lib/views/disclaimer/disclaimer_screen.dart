@@ -180,7 +180,7 @@ class _DisclaimerScreenState extends State<DisclaimerScreen> {
                     ),
                     Expanded(
                       child: Text(
-                        'I have read and accept the safety terms and understand that FoodLense is an assistive guide.',
+                        'I have read and accept the safety terms and understand that FoodLence is an assistive guide.',
                         style: TextStyle(
                           fontSize: 12,
                           color: isDark

@@ -150,7 +150,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    'FoodLense',
+                    'FoodLence',
                     style: TextStyle(
                       color: primaryText,
                       fontSize: 20,

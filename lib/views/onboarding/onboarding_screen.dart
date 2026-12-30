@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../config/app_colors.dart';
 import '../../config/app_routes.dart';
 
-/// Onboarding screen matching the exact FoodLense onboarding UI design.
+/// Onboarding screen matching the exact FoodLence onboarding UI design.
 class OnboardingScreen extends StatefulWidget {
   final VoidCallback? onFinish;
   final VoidCallback? onSkip;
@@ -107,14 +107,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     illustration: _buildScanIllustration(),
                     title: 'Scan Food Labels Instantly',
                     description:
-                        'Capture an ingredient label and let FoodLense identify what\'s inside — no more guessing.',
+                        'Capture an ingredient label and let FoodLence identify what\'s inside — no more guessing.',
                     isDark: isDark,
                   ),
                   _buildPage(
                     illustration: _buildAllergenIllustration(),
                     title: 'Personalized Allergen\nDetection',
                     description:
-                        'FoodLense compares ingredients against your personal allergen profile and alerts you instantly.',
+                        'FoodLence compares ingredients against your personal allergen profile and alerts you instantly.',
                     isDark: isDark,
                   ),
                   _buildPage(

@@ -13,7 +13,7 @@ class IngredientCardItem {
   });
 }
 
-/// Reusable ingredient tile matching FoodLense design.
+/// Reusable ingredient tile matching FoodLence design.
 class IngredientCard extends StatelessWidget {
   final IngredientCardItem item;
   final VoidCallback? onTap;
